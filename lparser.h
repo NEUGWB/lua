@@ -148,6 +148,11 @@ typedef struct Labellist {
 
 /* dynamic structures used by the parser */
 typedef struct Dyndata {
+  struct {  /* tokens read ahead while parsing expressions */
+    struct Token *arr;
+    int n;
+    int size;
+  } lookahead;
   struct {  /* list of all active local variables */
     Vardesc *arr;
     int n;

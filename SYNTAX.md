@@ -26,10 +26,13 @@ Blocks use braces. Condition and `for` headers require parentheses:
 | Generic loop | `for (key, value in iterator) { ... }` |
 | Unconditional loop | `repeat { ... }` |
 | Scoped block | `do { ... }` |
-| Function | `function name(args) { ... }` |
+| Function | `fun name(args) { ... }` |
 
 The same function body syntax applies to local, global, method, and anonymous
 functions. Parentheses and braces in the forms above cannot be omitted.
+Expression-bodied functions use `x => x * 2` or `(x, y) => x + y`.
+The single parameter may omit parentheses; the body is one expression and
+its value is returned. `function` is now an ordinary name.
 `continue` starts the next iteration of the nearest loop; `break` exits it.
 Each `repeat` iteration gets a fresh scope for locals declared in the body.
 The old `end` and `then` keywords, like `until`, are now ordinary names.

@@ -42,7 +42,7 @@ enum RESERVED {
   TK_POWASSIGN, TK_DIVASSIGN, TK_IDIVASSIGN,
   TK_BANDASSIGN, TK_BORASSIGN, TK_BXORASSIGN,
   TK_SHLASSIGN, TK_SHRASSIGN,
-  TK_DBCOLON, TK_EOS,
+  TK_DBCOLON, TK_ARROW, TK_EOS,
   TK_FLT, TK_INT, TK_NAME, TK_STRING
 };
 
@@ -60,6 +60,7 @@ typedef union {
 typedef struct Token {
   int token;
   SemInfo seminfo;
+  int line;
 } Token;
 
 
@@ -70,7 +71,7 @@ typedef struct LexState {
   int linenumber;  /* input line counter */
   int lastline;  /* line of last token 'consumed' */
   Token t;  /* current token */
-  Token lookahead;  /* look ahead token */
+  int scanline;  /* line of next token in the input stream */
   struct FuncState *fs;  /* current function (parser) */
   struct lua_State *L;
   ZIO *z;  /* input stream */
@@ -91,6 +92,7 @@ LUAI_FUNC void luaX_setinput (lua_State *L, LexState *ls, ZIO *z,
 LUAI_FUNC TString *luaX_newstring (LexState *ls, const char *str, size_t l);
 LUAI_FUNC void luaX_next (LexState *ls);
 LUAI_FUNC int luaX_lookahead (LexState *ls);
+LUAI_FUNC int luaX_peek (LexState *ls, int n);
 LUAI_FUNC l_noret luaX_syntaxerror (LexState *ls, const char *s);
 LUAI_FUNC const char *luaX_token2str (LexState *ls, int token);
 

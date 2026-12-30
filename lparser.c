@@ -1150,6 +1150,65 @@ static void body (LexState *ls, expdesc *e, int ismethod, int line) {
 }
 
 
+/* An arrow body returns the value of its single expression. */
+static void arrowbody (LexState *ls, expdesc *e, int parenthesized, int line) {
+  FuncState new_fs;
+  BlockCnt bl;
+  expdesc value;
+  int first;
+  new_fs.f = addprototype(ls);
+  new_fs.f->linedefined = line;
+  open_func(ls, &new_fs, &bl);
+  if (parenthesized) {
+    checknext(ls, '(');
+    parlist(ls);
+    checknext(ls, ')');
+  }
+  else {
+    new_localvar(ls, str_checkname(ls));
+    adjustlocalvars(ls, 1);
+    new_fs.f->numparams = 1;
+    luaK_reserveregs(&new_fs, 1);
+  }
+  checknext(ls, TK_ARROW);
+  first = luaY_nvarstack(&new_fs);
+  expr(ls, &value);
+  if (hasmultret(value.k)) {
+    luaK_setmultret(&new_fs, &value);
+    luaK_ret(&new_fs, first, LUA_MULTRET);
+  }
+  else {
+    first = luaK_exp2anyreg(&new_fs, &value);
+    luaK_ret(&new_fs, first, 1);
+  }
+  new_fs.f->lastlinedefined = ls->linenumber;
+  codeclosure(ls, e);
+  close_func(ls);
+}
+
+
+/* Check a parenthesized parameter list without consuming its tokens. */
+static int isarrow (LexState *ls) {
+  int i = 0;
+  int token = luaX_peek(ls, i);
+  if (token != ')') {
+    for (;;) {
+      if (token == TK_DOTS) {
+        i++;
+        if (luaX_peek(ls, i) == TK_NAME) i++;
+        break;
+      }
+      if (token != TK_NAME) return 0;
+      i++;
+      token = luaX_peek(ls, i);
+      if (token != ',') break;
+      token = luaX_peek(ls, ++i);
+    }
+  }
+  return luaX_peek(ls, i) == ')' && luaX_peek(ls, i + 1) == TK_ARROW;
+}
+
+
 static int explist (LexState *ls, expdesc *v) {
   /* explist -> expr { ',' expr } */
   int n = 1;  /* at least one expression */
@@ -1284,6 +1343,22 @@ static void simpleexp (LexState *ls, expdesc *v) {
   /* simpleexp -> FLT | INT | STRING | NULL | TRUE | FALSE | ... |
                   constructor | FUNCTION body | suffixedexp */
   switch (ls->t.token) {
+    case TK_NAME: {
+      if (luaX_lookahead(ls) == TK_ARROW) {
+        arrowbody(ls, v, 0, ls->linenumber);
+        return;
+      }
+      suffixedexp(ls, v);
+      return;
+    }
+    case '(': {
+      if (isarrow(ls)) {
+        arrowbody(ls, v, 1, ls->linenumber);
+        return;
+      }
+      suffixedexp(ls, v);
+      return;
+    }
     case TK_FLT: {
       init_exp(v, VKFLT, 0);
       v->u.nval = ls->t.seminfo.r;

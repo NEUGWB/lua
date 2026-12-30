@@ -44,14 +44,14 @@
 /* ORDER RESERVED */
 static const char *const luaX_tokens [] = {
     "and", "break", "continue", "do", "else", "elseif",
-    "false", "for", "function", "global", "goto", "if",
+    "false", "for", "fun", "global", "goto", "if",
     "in", "local", "null", "not", "or", "repeat",
     "return", "true", "while",
     "//", "..", "...", "==", ">=", "<=", "!=", "**",
     "<<", ">>",
     "+=", "-=", "*=", "%=", "**=", "/=", "//=",
     "&=", "|=", "^=", "<<=", ">>=",
-    "::", "<eof>",
+    "::", "=>", "<eof>",
     "<number>", "<integer>", "<name>", "<string>"
 };
 
@@ -181,7 +181,7 @@ void luaX_setinput (lua_State *L, LexState *ls, ZIO *z, TString *source,
   ls->t.token = 0;
   ls->L = L;
   ls->current = firstchar;
-  ls->lookahead.token = TK_EOS;  /* no look-ahead token */
+  ls->scanline = 1;
   ls->z = z;
   ls->fs = NULL;
   ls->linenumber = 1;
@@ -560,6 +560,7 @@ static int llex (LexState *ls, SemInfo *seminfo) {
       case '=': {
         next(ls);
         if (check_next1(ls, '=')) return TK_EQ;  /* '==' */
+        else if (check_next1(ls, '>')) return TK_ARROW;
         else return '=';
       }
       case '+': {
@@ -682,19 +683,44 @@ static int llex (LexState *ls, SemInfo *seminfo) {
 
 
 void luaX_next (LexState *ls) {
+  int n = ls->dyd->lookahead.n;
   ls->lastline = ls->linenumber;
-  if (ls->lookahead.token != TK_EOS) {  /* is there a look-ahead token? */
-    ls->t = ls->lookahead;  /* use this one */
-    ls->lookahead.token = TK_EOS;  /* and discharge it */
+  if (n > 0) {
+    ls->t = ls->dyd->lookahead.arr[0];
+    ls->dyd->lookahead.n = n - 1;
+    memmove(ls->dyd->lookahead.arr, ls->dyd->lookahead.arr + 1,
+            (n - 1) * sizeof(Token));
+    ls->linenumber = ls->t.line;
   }
-  else
+  else {
+    ls->linenumber = ls->scanline;
     ls->t.token = llex(ls, &ls->t.seminfo);  /* read next token */
+    ls->scanline = ls->linenumber;
+    ls->t.line = ls->linenumber;
+  }
+}
+
+
+int luaX_peek (LexState *ls, int n) {
+  Dyndata *dyd = ls->dyd;
+  lua_assert(n >= 0);
+  while (dyd->lookahead.n <= n) {
+    Token *t;
+    int line = ls->linenumber;
+    luaM_growvector(ls->L, dyd->lookahead.arr, dyd->lookahead.n + 1,
+                    dyd->lookahead.size, Token, INT_MAX, "lookahead tokens");
+    t = &dyd->lookahead.arr[dyd->lookahead.n++];
+    ls->linenumber = ls->scanline;
+    t->token = llex(ls, &t->seminfo);
+    ls->scanline = t->line = ls->linenumber;
+    ls->linenumber = line;
+    if (t->token == TK_EOS) return TK_EOS;
+  }
+  return dyd->lookahead.arr[n].token;
 }
 
 
 int luaX_lookahead (LexState *ls) {
-  lua_assert(ls->lookahead.token == TK_EOS);
-  ls->lookahead.token = llex(ls, &ls->lookahead.seminfo);
-  return ls->lookahead.token;
+  return luaX_peek(ls, 0);
 }
 
