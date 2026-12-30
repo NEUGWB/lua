@@ -735,8 +735,9 @@ static void enterblock (FuncState *fs, BlockCnt *bl, lu_byte isloop) {
 ** generates an error for an undefined 'goto'.
 */
 static l_noret undefgoto (LexState *ls, Labeldesc *gt) {
-  /* breaks are checked when created, cannot be undefined */
+  /* loop jumps are checked when created, cannot be undefined */
   lua_assert(!eqstr(gt->name, ls->brkn));
+  lua_assert(!eqstr(gt->name, ls->contn));
   luaK_semerror(ls, "no visible label '%s' for <goto> at line %d",
                     getstr(gt->name), gt->line);
 }
@@ -1594,6 +1595,22 @@ static void breakstat (LexState *ls, int line) {
 
 
 /*
+** Continue statement. Jumps to the next iteration of the nearest loop.
+*/
+static void continuestat (LexState *ls, int line) {
+  BlockCnt *bl;
+  for (bl = ls->fs->bl; bl != NULL; bl = bl->previous) {
+    if (bl->isloop)
+      goto ok;
+  }
+  luaX_syntaxerror(ls, "continue outside loop");
+ ok:
+  luaX_next(ls);  /* skip continue */
+  newgotoentry(ls, ls->contn, line);
+}
+
+
+/*
 ** Check whether there is already a label with the given 'name' at
 ** current function.
 */
@@ -1627,6 +1644,7 @@ static void whilestat (LexState *ls, int line) {
   enterblock(fs, &bl, 1);
   checknext(ls, TK_DO);
   block(ls);
+  createlabel(ls, ls->contn, line, 0);  /* continue tests condition */
   luaK_jumpto(fs, whileinit);
   check_match(ls, TK_END, TK_WHILE, line);
   leaveblock(fs);
@@ -1645,6 +1663,7 @@ static void repeatstat (LexState *ls, int line) {
   luaX_next(ls);  /* skip REPEAT */
   statlist(ls);
   check_match(ls, TK_UNTIL, TK_REPEAT, line);
+  createlabel(ls, ls->contn, line, 0);  /* continue tests condition */
   condexit = cond(ls);  /* read condition (inside scope block) */
   if (bl2.upval) {  /* upvalues? */
     int exit = luaK_jump(fs);  /* normal exit must jump over fix */
@@ -1706,6 +1725,7 @@ static void forbody (LexState *ls, int base, int line, int nvars, int isgen) {
   luaK_reserveregs(fs, nvars);
   block(ls);
   leaveblock(fs);  /* end of scope for declared variables */
+  createlabel(ls, ls->contn, line, 0);  /* continue advances for loop */
   fixforjump(fs, prep, luaK_getlabel(fs), 0);
   if (isgen) {  /* generic for? */
     luaK_codeABC(fs, OP_TFORCALL, base, 0, nvars);
@@ -2139,6 +2159,10 @@ static void statement (LexState *ls) {
     }
     case TK_BREAK: {  /* stat -> breakstat */
       breakstat(ls, line);
+      break;
+    }
+    case TK_CONTINUE: {  /* stat -> continuestat */
+      continuestat(ls, line);
       break;
     }
     case TK_GOTO: {  /* stat -> 'goto' NAME */
