@@ -33,20 +33,21 @@ repeat
   n = n + 1
   if n % 2 == 0 then continue end
   sum = sum + n
-until n == 5
+  if n == 5 then break end
+end
 assert(n == 5 and sum == 9)
 
--- The condition can use locals declared before continue.
+-- Continue starts another iteration with a fresh local scope.
 n = 0
 repeat
   local value = n + 1
   n = value
   if n < 3 then continue end
-until value == 3
+  break
+end
 assert(n == 3)
 
--- A repeat continue cannot skip a local needed at the condition.
-invalid("repeat continue; local x = 1 until x == 1", "jumps into the scope")
+invalid("repeat continue; local x = 1 until x == 1", "syntax error")
 
 -- Continue belongs to the innermost loop and closes escaped upvalues.
 local callbacks = []
@@ -85,8 +86,9 @@ n = 0
 repeat
   n = n + 1
   local resource <close> = setmetatable({}, mt)
-  continue
-until n == 4
+  if n < 4 then continue end
+  break
+end
 assert(closed == 12)
 
 print("continue tests OK")

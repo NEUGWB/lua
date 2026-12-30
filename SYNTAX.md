@@ -17,7 +17,6 @@ These are source-level changes. The C API and runtime type name for the empty
 value remain `LUA_TNIL` and `"nil"`. The word `nil` is now an ordinary name.
 
 `continue` starts the next iteration of the nearest `for`, `while`, or
-`repeat` loop. In a `repeat` loop it evaluates the `until` condition, with
-locals declared earlier in the loop body still in scope. As with `goto`, a
-`continue` in `repeat` cannot jump over a later local declaration into its
-scope.
+`repeat` loop. `repeat ... end` runs without a condition; use `break` to exit
+it. Each iteration gets a fresh scope for locals declared in the body.
+`until` is an ordinary name.
