@@ -1181,7 +1181,7 @@ static void arrowbody (LexState *ls, expdesc *e, int parenthesized, int line) {
     first = luaK_exp2anyreg(&new_fs, &value);
     luaK_ret(&new_fs, first, 1);
   }
-  new_fs.f->lastlinedefined = ls->linenumber;
+  new_fs.f->lastlinedefined = ls->lastline;
   codeclosure(ls, e);
   close_func(ls);
 }

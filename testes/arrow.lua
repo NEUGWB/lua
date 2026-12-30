@@ -17,6 +17,19 @@ local multiline = (x,
                    y) => x * y
 assert(multiline(3, 4) == 12)
 
+local start = debug.getinfo(1, "l").currentline + 1
+local oneline = x => x + 1
+assert(debug.getinfo(oneline, "S").lastlinedefined == start)
+local start = debug.getinfo(1, "l").currentline + 1
+local multiline_body = x =>
+  x + 1
+assert(debug.getinfo(multiline_body, "S").lastlinedefined == start + 1)
+local start = debug.getinfo(1, "l").currentline + 1
+local nested_lines = x => y =>
+  x + y
+assert(debug.getinfo(nested_lines, "S").lastlinedefined == start + 1)
+assert(debug.getinfo(nested_lines(1), "S").lastlinedefined == start + 1)
+
 local pack = (...) => [...]
 local values = pack(10, null, 30)
 assert(#values == 3 and values[0] == 10 and values[1] == null)
