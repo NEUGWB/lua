@@ -16,7 +16,20 @@ still means bitwise not. The old `~=` spelling is no longer accepted.
 These are source-level changes. The C API and runtime type name for the empty
 value remain `LUA_TNIL` and `"nil"`. The word `nil` is now an ordinary name.
 
-`continue` starts the next iteration of the nearest `for`, `while`, or
-`repeat` loop. `repeat ... end` runs without a condition; use `break` to exit
-it. Each iteration gets a fresh scope for locals declared in the body.
-`until` is an ordinary name.
+Blocks use braces. Condition and `for` headers require parentheses:
+
+| Statement | Syntax |
+| --- | --- |
+| Branch | `if (cond) { ... } elseif (cond) { ... } else { ... }` |
+| Conditional loop | `while (cond) { ... }` |
+| Numeric loop | `for (i = first, last, step) { ... }` |
+| Generic loop | `for (key, value in iterator) { ... }` |
+| Unconditional loop | `repeat { ... }` |
+| Scoped block | `do { ... }` |
+| Function | `function name(args) { ... }` |
+
+The same function body syntax applies to local, global, method, and anonymous
+functions. Parentheses and braces in the forms above cannot be omitted.
+`continue` starts the next iteration of the nearest loop; `break` exits it.
+Each `repeat` iteration gets a fresh scope for locals declared in the body.
+The old `end` and `then` keywords, like `until`, are now ordinary names.

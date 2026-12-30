@@ -5,7 +5,7 @@ This fork stores every table key in the hash part. It also adds a separate
 
 ```lua
 local values = [1, null, 3] -- array of length 3 with a hole at index 1
-local function capture(...) return [...] end
+local function capture(...) { return [...] }
 local args = capture(1, null, 3, null) -- length 4, trailing hole retained
 
 local a = array.create(2)    -- length 2, both positions are holes

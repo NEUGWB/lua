@@ -8,28 +8,28 @@ assert(#sparse == 4 and sparse[1] == null and sparse[3] == null)
 local nested = [ [1, 2], [3, 4] ]
 assert(#nested == 2 and nested[0][1] == 2 and nested[1][0] == 3)
 
-local function capture(...) return [...] end
+local function capture(...) { return [...] }
 local captured = capture(1, null, 3, null)
 assert(#captured == 4 and captured[0] == 1 and
        captured[1] == null and captured[2] == 3 and captured[3] == null)
 assert(#capture() == 0)
-local function prefixed(...) return [0, ...] end
+local function prefixed(...) { return [0, ...] }
 local pref = prefixed(1, null, 3, null)
 assert(#pref == 5 and pref[0] == 0 and pref[4] == null)
-local function values() return 1, null, 3, null end
+local function values() { return 1, null, 3, null }
 local expanded = [values()]
 assert(#expanded == 4 and expanded[0] == 1 and expanded[3] == null)
 local limited = [values(), 9]
 assert(#limited == 2 and limited[0] == 1 and limited[1] == 9)
-local function noresults() end
+local function noresults() {}
 assert(#[noresults()] == 0)
 local fixed = [7, noresults()]
 assert(#fixed == 1 and fixed[0] == 7)
-assert(load("return function() return [...] end") == null)
+assert(load("return function() { return [...] }") == null)
 local many = assert(load("return [" .. string.rep("null,", 120) .. "1]"))()
 assert(#many == 121 and many[0] == null and many[119] == null and
        many[120] == 1)
-local dumped = assert(load(string.dump(function () return [1, null, 3] end)))()
+local dumped = assert(load(string.dump(function () { return [1, null, 3] })))()
 assert(type(dumped) == "array" and #dumped == 3 and dumped[1] == null)
 local emptyargs = array.create(100)
 assert(#capture(array.unpack(emptyargs)) == 100)
@@ -58,18 +58,18 @@ rawset(a, 1, null)
 assert(rawget(a, 0) == "zero" and rawget(a, 4) == null)
 
 local n = 0
-for i, v in ipairs(a) do
+for (i, v in ipairs(a)) {
   n = n + 1
   assert(i == 0 and v == "zero")
-end
+}
 assert(n == 1)
 
 local count = 0
-for i, v in pairs(a) do
+for (i, v in pairs(a)) {
   count = count + 1
   assert(i == count - 1)
   assert(v == ({[0] = "zero", [3] = 4})[i])
-end
+}
 assert(count == 4)
 assert(next(a, 3) == null)
 assert(not pcall(next, a, -1))
@@ -79,8 +79,8 @@ assert(#a == 1 and a[3] == null)
 a[3] = "new"
 assert(#a == 4 and a[1] == null and a[3] == "new")
 
-assert(not pcall(function () a[-1] = 1 end))
-assert(not pcall(function () a["bad"] = 1 end))
+assert(not pcall(function () { a[-1] = 1 }))
+assert(not pcall(function () { a["bad"] = 1 }))
 assert(a[-1] == null and a["bad"] == null)
 assert(not pcall(array.create, -1))
 
@@ -126,7 +126,7 @@ assert(three[0] == 1 and three[1] == 2 and three[2] == 3)
 local empty = []
 array.sort(empty)
 assert(#empty == 0)
-array.sort(sorted, function (x, y) return x > y end)
+array.sort(sorted, function (x, y) { return x > y })
 assert(array.concat(sorted, ",", 1, 2) == "3,2")
 local x, y, z = array.unpack(sorted, 1, 3)
 assert(x == 3 and y == 2 and z == 1)
@@ -145,10 +145,10 @@ assert(t[2] == null)
 t[2] = 2
 assert(#t == 3)
 count = 0
-for k, v in pairs(t) do
+for (k, v in pairs(t)) {
   assert(k == v)
   count = count + 1
-end
+}
 assert(count == 3)
 assert(pcall(next, {[1] = "a", [2] = "b"}, 1.0))
 
@@ -160,13 +160,13 @@ assert(weak[1] == null)
 local keyed = {[a] = "array key"}
 assert(keyed[a] == "array key")
 
-for i = 1, 200 do
+for (i = 1, 200) {
   a[i] = {value = i}
-end
+}
 collectgarbage("collect")
-for i = 1, 200 do
+for (i = 1, 200) {
   assert(a[i].value == i)
-end
+}
 
 collectgarbage("generational")
 collectgarbage("collect")
@@ -174,13 +174,13 @@ a[201] = {value = 201}
 collectgarbage("collect")
 assert(a[201].value == 201)
 
-for i = 202, 300 do
+for (i = 202, 300) {
   a[i] = {value = i}
   collectgarbage("step")
-end
+}
 collectgarbage("collect")
-for i = 202, 300 do
+for (i = 202, 300) {
   assert(a[i].value == i)
-end
+}
 
 print("array tests OK")

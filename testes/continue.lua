@@ -1,94 +1,94 @@
-local function invalid (source, message)
+local function invalid (source, message) {
   local f, err = load(source)
   assert(f == null and string.find(err, message, 1, true), err)
-end
+}
 
 invalid("continue", "continue outside loop")
-invalid("local function f() continue end", "continue outside loop")
+invalid("local function f() { continue }", "continue outside loop")
 
 local n, sum = 0, 0
-while n < 5 do
+while (n < 5) {
   n = n + 1
-  if n % 2 == 0 then continue end
+  if (n % 2 == 0) { continue }
   sum = sum + n
-end
+}
 assert(n == 5 and sum == 9)
 
 sum = 0
-for i = 0, 5 do
-  if i % 2 == 0 then continue end
+for (i = 0, 5) {
+  if (i % 2 == 0) { continue }
   sum = sum + i
-end
+}
 assert(sum == 9)
 
 local seen = []
-for i, value in ipairs([10, 20, 30, 40]) do
-  if i % 2 == 0 then continue end
+for (i, value in ipairs([10, 20, 30, 40])) {
+  if (i % 2 == 0) { continue }
   array.insert(seen, value)
-end
+}
 assert(#seen == 2 and seen[0] == 20 and seen[1] == 40)
 
 n, sum = 0, 0
-repeat
+repeat {
   n = n + 1
-  if n % 2 == 0 then continue end
+  if (n % 2 == 0) { continue }
   sum = sum + n
-  if n == 5 then break end
-end
+  if (n == 5) { break }
+}
 assert(n == 5 and sum == 9)
 
 -- Continue starts another iteration with a fresh local scope.
 n = 0
-repeat
+repeat {
   local value = n + 1
   n = value
-  if n < 3 then continue end
+  if (n < 3) { continue }
   break
-end
+}
 assert(n == 3)
 
-invalid("repeat continue; local x = 1 until x == 1", "syntax error")
+invalid("repeat { continue; local x = 1 until x == 1 }", "syntax error")
 
 -- Continue belongs to the innermost loop and closes escaped upvalues.
 local callbacks = []
-for i = 1, 3 do
-  for j = 1, 3 do
+for (i = 1, 3) {
+  for (j = 1, 3) {
     local x = i * 10 + j
-    callbacks[#callbacks] = function () return x end
-    if j < 3 then continue end
+    callbacks[#callbacks] = function () { return x }
+    if (j < 3) { continue }
     break
-  end
-end
+  }
+}
 assert(#callbacks == 9)
-for i = 0, 8 do
+for (i = 0, 8) {
   local row = i // 3 + 1
   local col = i % 3 + 1
   assert(callbacks[i]() == row * 10 + col)
-end
+}
 
 local closed = 0
-local mt = {__close = function () closed = closed + 1 end}
-for i = 1, 4 do
+local mt = {__close = function () { closed = closed + 1 }}
+for (i = 1, 4) {
   local resource <close> = setmetatable({}, mt)
-  if i < 4 then continue end
-end
+  if (i < 4) { continue }
+}
 assert(closed == 4)
 
 n = 0
-while n < 4 do
+while (n < 4) {
   n = n + 1
   local resource <close> = setmetatable({}, mt)
   continue
-end
+}
 assert(closed == 8)
 
 n = 0
-repeat
+repeat {
   n = n + 1
   local resource <close> = setmetatable({}, mt)
-  if n < 4 then continue end
+  if (n < 4) { continue }
   break
-end
+}
 assert(closed == 12)
 
 print("continue tests OK")

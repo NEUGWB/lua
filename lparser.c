@@ -864,8 +864,7 @@ static void close_func (LexState *ls) {
 */
 static int block_follow (LexState *ls) {
   switch (ls->t.token) {
-    case TK_ELSE: case TK_ELSEIF:
-    case TK_END: case TK_EOS:
+    case '}': case TK_EOS:
       return 1;
     default: return 0;
   }
@@ -1129,7 +1128,7 @@ static void parlist (LexState *ls) {
 
 
 static void body (LexState *ls, expdesc *e, int ismethod, int line) {
-  /* body ->  '(' parlist ')' block END */
+  /* body -> '(' parlist ')' '{' statlist '}' */
   FuncState new_fs;
   BlockCnt bl;
   new_fs.f = addprototype(ls);
@@ -1142,9 +1141,10 @@ static void body (LexState *ls, expdesc *e, int ismethod, int line) {
   }
   parlist(ls);
   checknext(ls, ')');
+  checknext(ls, '{');
   statlist(ls);
   new_fs.f->lastlinedefined = ls->linenumber;
-  check_match(ls, TK_END, TK_FUNCTION, line);
+  check_match(ls, '}', '{', line);
   codeclosure(ls, e);
   close_func(ls);
 }
@@ -1450,11 +1450,14 @@ static void expr (LexState *ls, expdesc *v) {
 
 
 static void block (LexState *ls) {
-  /* block -> statlist */
+  /* block -> '{' statlist '}' */
   FuncState *fs = ls->fs;
   BlockCnt bl;
+  int line = ls->linenumber;
+  checknext(ls, '{');
   enterblock(fs, &bl, 0);
   statlist(ls);
+  check_match(ls, '}', '{', line);
   leaveblock(fs);
 }
 
@@ -1630,27 +1633,27 @@ static void labelstat (LexState *ls, TString *name, int line) {
 
 
 static void whilestat (LexState *ls, int line) {
-  /* whilestat -> WHILE cond DO block END */
+  /* whilestat -> WHILE '(' cond ')' block */
   FuncState *fs = ls->fs;
   int whileinit;
   int condexit;
   BlockCnt bl;
   luaX_next(ls);  /* skip WHILE */
+  checknext(ls, '(');
   whileinit = luaK_getlabel(fs);
   condexit = cond(ls);
+  checknext(ls, ')');
   enterblock(fs, &bl, 1);
-  checknext(ls, TK_DO);
   block(ls);
   createlabel(ls, ls->contn, line, 0);  /* continue tests condition */
   luaK_jumpto(fs, whileinit);
-  check_match(ls, TK_END, TK_WHILE, line);
   leaveblock(fs);
   luaK_patchtohere(fs, condexit);  /* false conditions finish the loop */
 }
 
 
 static void repeatstat (LexState *ls, int line) {
-  /* repeatstat -> REPEAT block END */
+  /* repeatstat -> REPEAT block */
   FuncState *fs = ls->fs;
   int repeat_init = luaK_getlabel(fs);
   BlockCnt bl;
@@ -1659,7 +1662,6 @@ static void repeatstat (LexState *ls, int line) {
   block(ls);
   createlabel(ls, ls->contn, line, 0);  /* continue repeats loop */
   luaK_jumpto(fs, repeat_init);
-  check_match(ls, TK_END, TK_REPEAT, line);
   leaveblock(fs);  /* finish loop */
 }
 
@@ -1697,13 +1699,13 @@ static void fixforjump (FuncState *fs, int pc, int dest, int back) {
 ** Generate code for a 'for' loop.
 */
 static void forbody (LexState *ls, int base, int line, int nvars, int isgen) {
-  /* forbody -> DO block */
+  /* forbody -> ')' block */
   static const OpCode forprep[2] = {OP_FORPREP, OP_TFORPREP};
   static const OpCode forloop[2] = {OP_FORLOOP, OP_TFORLOOP};
   BlockCnt bl;
   FuncState *fs = ls->fs;
   int prep, endfor;
-  checknext(ls, TK_DO);
+  checknext(ls, ')');
   prep = luaK_codeABx(fs, forprep[isgen], base, 0);
   fs->freereg--;  /* both 'forprep' remove one register from the stack */
   enterblock(fs, &bl, 0);  /* scope for declared variables */
@@ -1773,30 +1775,31 @@ static void forlist (LexState *ls, TString *indexname) {
 
 
 static void forstat (LexState *ls, int line) {
-  /* forstat -> FOR (fornum | forlist) END */
+  /* forstat -> FOR '(' (fornum | forlist) ')' block */
   FuncState *fs = ls->fs;
   TString *varname;
   BlockCnt bl;
   enterblock(fs, &bl, 1);  /* scope for loop and control variables */
   luaX_next(ls);  /* skip 'for' */
+  checknext(ls, '(');
   varname = str_checkname(ls);  /* first variable name */
   switch (ls->t.token) {
     case '=': fornum(ls, varname, line); break;
     case ',': case TK_IN: forlist(ls, varname); break;
     default: luaX_syntaxerror(ls, "'=' or 'in' expected");
   }
-  check_match(ls, TK_END, TK_FOR, line);
   leaveblock(fs);  /* loop scope ('break' jumps to this point) */
 }
 
 
 static void test_then_block (LexState *ls, int *escapelist) {
-  /* test_then_block -> [IF | ELSEIF] cond THEN block */
+  /* test_then_block -> [IF | ELSEIF] '(' cond ')' block */
   FuncState *fs = ls->fs;
   int condtrue;
   luaX_next(ls);  /* skip IF or ELSEIF */
+  checknext(ls, '(');
   condtrue = cond(ls);  /* read condition */
-  checknext(ls, TK_THEN);
+  checknext(ls, ')');
   block(ls);  /* 'then' part */
   if (ls->t.token == TK_ELSE ||
       ls->t.token == TK_ELSEIF)  /* followed by 'else'/'elseif'? */
@@ -1805,16 +1808,16 @@ static void test_then_block (LexState *ls, int *escapelist) {
 }
 
 
-static void ifstat (LexState *ls, int line) {
-  /* ifstat -> IF cond THEN block {ELSEIF cond THEN block} [ELSE block] END */
+static void ifstat (LexState *ls) {
+  /* ifstat -> IF '(' cond ')' block {ELSEIF '(' cond ')' block}
+               [ELSE block] */
   FuncState *fs = ls->fs;
   int escapelist = NO_JUMP;  /* exit list for finished parts */
-  test_then_block(ls, &escapelist);  /* IF cond THEN block */
+  test_then_block(ls, &escapelist);  /* IF (cond) block */
   while (ls->t.token == TK_ELSEIF)
-    test_then_block(ls, &escapelist);  /* ELSEIF cond THEN block */
+    test_then_block(ls, &escapelist);  /* ELSEIF (cond) block */
   if (testnext(ls, TK_ELSE))
     block(ls);  /* 'else' part */
-  check_match(ls, TK_END, TK_IF, line);
   luaK_patchtohere(fs, escapelist);  /* patch escape list to 'if' end */
 }
 
@@ -2096,17 +2099,16 @@ static void statement (LexState *ls) {
       break;
     }
     case TK_IF: {  /* stat -> ifstat */
-      ifstat(ls, line);
+      ifstat(ls);
       break;
     }
     case TK_WHILE: {  /* stat -> whilestat */
       whilestat(ls, line);
       break;
     }
-    case TK_DO: {  /* stat -> DO block END */
+    case TK_DO: {  /* stat -> DO block */
       luaX_next(ls);  /* skip DO */
       block(ls);
-      check_match(ls, TK_END, TK_DO, line);
       break;
     }
     case TK_FOR: {  /* stat -> forstat */
