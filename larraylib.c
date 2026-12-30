@@ -42,51 +42,72 @@ static int array_resize (lua_State *L) {
 }
 
 
+LUALIB_API void luaL_arrayinsert (lua_State *L, int idx, lua_Integer pos) {
+  lua_Integer i;
+  lua_Integer e;
+  idx = lua_absindex(L, idx);
+  e = array_getn(L, idx);  /* first empty element */
+  if (pos < 0 || pos > e)
+    luaL_error(L, "position out of bounds");
+  if (e == LUA_MAXINTEGER)
+    luaL_error(L, "array too big");
+  for (i = e; i > pos; i--) {  /* move up elements */
+    lua_geti(L, idx, i - 1);
+    lua_seti(L, idx, i);
+  }
+  lua_seti(L, idx, pos);  /* consumes the value on top */
+}
+
+
 static int ainsert (lua_State *L) {
-  lua_Integer pos;  /* where to insert new element */
-  lua_Integer e = array_getn(L, 1);  /* first empty element */
+  lua_Integer pos;
+  lua_Integer e = array_getn(L, 1);
   switch (lua_gettop(L)) {
     case 2: {  /* called with only 2 arguments */
       pos = e;  /* insert new element at the end */
       break;
     }
     case 3: {
-      lua_Integer i;
       pos = luaL_checkinteger(L, 2);  /* 2nd argument is the position */
-      /* check whether 'pos' is in [0, e] */
-      luaL_argcheck(L, pos >= 0 && pos <= e, 2,
-                       "position out of bounds");
-      for (i = e; i > pos; i--) {  /* move up elements */
-        lua_geti(L, 1, i - 1);
-        lua_seti(L, 1, i);  /* a[i] = a[i - 1] */
-      }
+      luaL_argcheck(L, pos >= 0 && pos <= e, 2, "position out of bounds");
       break;
     }
     default: {
       return luaL_error(L, "wrong number of arguments to 'insert'");
     }
   }
-  lua_seti(L, 1, pos);  /* a[pos] = v */
+  luaL_arrayinsert(L, 1, pos);
   return 0;
+}
+
+
+LUALIB_API void luaL_arrayremove (lua_State *L, int idx, lua_Integer pos) {
+  lua_Integer size;
+  idx = lua_absindex(L, idx);
+  size = array_getn(L, idx);
+  if (size == 0) {
+    if (pos != -1)
+      luaL_error(L, "position out of bounds");
+    lua_pushnil(L);
+    return;
+  }
+  if (pos < 0 || pos >= size)
+    luaL_error(L, "position out of bounds");
+  lua_geti(L, idx, pos);  /* result = a[pos] */
+  for ( ; pos < size - 1; pos++) {
+    lua_geti(L, idx, pos + 1);
+    lua_seti(L, idx, pos);  /* a[pos] = a[pos + 1] */
+  }
+  lua_arrayresize(L, idx, cast(lua_Unsigned, size - 1));
 }
 
 
 static int aremove (lua_State *L) {
   lua_Integer size = array_getn(L, 1);
   lua_Integer pos = luaL_optinteger(L, 2, size - 1);
-  if (size == 0) {
-    luaL_argcheck(L, pos == -1, 2, "position out of bounds");
-    lua_pushnil(L);
-    return 1;
-  }
-  luaL_argcheck(L, pos >= 0 && pos < size, 2,
-                "position out of bounds");
-  lua_geti(L, 1, pos);  /* result = a[pos] */
-  for ( ; pos < size - 1; pos++) {
-    lua_geti(L, 1, pos + 1);
-    lua_seti(L, 1, pos);  /* a[pos] = a[pos + 1] */
-  }
-  lua_arrayresize(L, 1, cast(lua_Unsigned, size - 1));
+  luaL_argcheck(L, (size == 0) ? pos == -1 : (pos >= 0 && pos < size),
+                2, "position out of bounds");
+  luaL_arrayremove(L, 1, pos);
   return 1;
 }
 
@@ -95,35 +116,44 @@ static int aremove (lua_State *L) {
 ** Copy elements (1[f], ..., 1[e]) into (tt[t], tt[t+1], ...).
 ** Copy backwards when the destination overlaps the source range.
 */
-static int amove (lua_State *L) {
-  lua_Integer f = luaL_checkinteger(L, 2);
-  lua_Integer e = luaL_checkinteger(L, 3);
-  lua_Integer t = luaL_checkinteger(L, 4);
-  int tt = !lua_isnoneornil(L, 5) ? 5 : 1;  /* destination array */
-  luaL_checktype(L, 1, LUA_TARRAY);
-  luaL_checktype(L, tt, LUA_TARRAY);
+LUALIB_API void luaL_arraymove (lua_State *L, int fromidx,
+                                lua_Integer f, lua_Integer e,
+                                lua_Integer t, int toidx) {
+  fromidx = lua_absindex(L, fromidx);
+  toidx = lua_absindex(L, toidx);
+  luaL_checktype(L, fromidx, LUA_TARRAY);
+  luaL_checktype(L, toidx, LUA_TARRAY);
   if (e >= f) {  /* otherwise, nothing to move */
     lua_Integer n, i;
-    luaL_argcheck(L, f >= 0, 2, "position out of bounds");
-    luaL_argcheck(L, t >= 0, 4, "position out of bounds");
-    luaL_argcheck(L, f > 0 || e < LUA_MAXINTEGER + f, 3,
-                  "too many elements to move");
+    if (f < 0 || t < 0)
+      luaL_error(L, "position out of bounds");
+    if (f == 0 && e == LUA_MAXINTEGER)
+      luaL_error(L, "too many elements to move");
     n = e - f + 1;  /* number of elements to move */
-    luaL_argcheck(L, t <= LUA_MAXINTEGER - n + 1, 4,
-                  "destination wrap around");
-    if (t > e || t <= f || (tt != 1 && !lua_compare(L, 1, tt, LUA_OPEQ))) {
+    if (t > LUA_MAXINTEGER - n + 1)
+      luaL_error(L, "destination wrap around");
+    if (t > e || t <= f || !lua_rawequal(L, fromidx, toidx)) {
       for (i = 0; i < n; i++) {
-        lua_geti(L, 1, f + i);
-        lua_seti(L, tt, t + i);
+        lua_geti(L, fromidx, f + i);
+        lua_seti(L, toidx, t + i);
       }
     }
     else {
       for (i = n - 1; i >= 0; i--) {
-        lua_geti(L, 1, f + i);
-        lua_seti(L, tt, t + i);
+        lua_geti(L, fromidx, f + i);
+        lua_seti(L, toidx, t + i);
       }
     }
   }
+}
+
+
+static int amove (lua_State *L) {
+  lua_Integer f = luaL_checkinteger(L, 2);
+  lua_Integer e = luaL_checkinteger(L, 3);
+  lua_Integer t = luaL_checkinteger(L, 4);
+  int tt = !lua_isnoneornil(L, 5) ? 5 : 1;
+  luaL_arraymove(L, 1, f, e, t, tt);
   lua_pushvalue(L, tt);  /* return destination array */
   return 1;
 }
@@ -210,6 +240,11 @@ static int aunpack (lua_State *L) {
 */
 typedef unsigned int IdxT;
 
+typedef struct SortState {
+  int array;
+  int comp;
+} SortState;
+
 
 /* Versions of lua_seti/lua_geti specialized for IdxT */
 #define ageti(L,idt,idx)	lua_geti(L, idt, l_castU2S(idx))
@@ -231,9 +266,9 @@ typedef unsigned int IdxT;
 #define ARRAY_RANLIMIT	100u
 
 
-static void array_set2 (lua_State *L, IdxT i, IdxT j) {
-  aseti(L, 1, i);
-  aseti(L, 1, j);
+static void array_set2 (lua_State *L, const SortState *s, IdxT i, IdxT j) {
+  aseti(L, s->array, i);
+  aseti(L, s->array, j);
 }
 
 
@@ -241,12 +276,12 @@ static void array_set2 (lua_State *L, IdxT i, IdxT j) {
 ** Return true iff value at stack index 'a' is less than the value at
 ** index 'b' (according to the order of the sort).
 */
-static int array_sort_comp (lua_State *L, int a, int b) {
-  if (lua_isnil(L, 2))  /* no function? */
+static int array_sort_comp (lua_State *L, const SortState *s, int a, int b) {
+  if (s->comp == 0)  /* no function? */
     return lua_compare(L, a, b, LUA_OPLT);  /* a < b */
   else {  /* function */
     int res;
-    lua_pushvalue(L, 2);    /* push function */
+    lua_pushvalue(L, s->comp);  /* push function */
     lua_pushvalue(L, a-1);  /* -1 to compensate function */
     lua_pushvalue(L, b-2);  /* -2 to compensate function and 'a' */
     lua_call(L, 2, 1);      /* call function */
@@ -264,20 +299,23 @@ static int array_sort_comp (lua_State *L, int a, int b) {
 ** Pos-condition: a[lo .. i - 1] <= a[i] == P <= a[i + 1 .. up]
 ** returns 'i'.
 */
-static IdxT array_partition (lua_State *L, IdxT lo, IdxT up) {
+static IdxT array_partition (lua_State *L, const SortState *s,
+                             IdxT lo, IdxT up) {
   IdxT i = lo;  /* will be incremented before first use */
   IdxT j = up - 1;  /* will be decremented before first use */
   /* loop invariant: a[lo .. i] <= P <= a[j .. up] */
   for (;;) {
     /* next loop: repeat ++i while a[i] < P */
-    while ((void)ageti(L, 1, ++i), array_sort_comp(L, -1, -2)) {
+    while ((void)ageti(L, s->array, ++i),
+           array_sort_comp(L, s, -1, -2)) {
       if (l_unlikely(i == up - 1))  /* a[up - 1] < P == a[up - 1] */
         luaL_error(L, "invalid order function for sorting");
       lua_pop(L, 1);  /* remove a[i] */
     }
     /* after the loop, a[i] >= P and a[lo .. i - 1] < P  (a) */
     /* next loop: repeat --j while P < a[j] */
-    while ((void)ageti(L, 1, --j), array_sort_comp(L, -3, -1)) {
+    while ((void)ageti(L, s->array, --j),
+           array_sort_comp(L, s, -3, -1)) {
       if (l_unlikely(j < i))  /* j <= i - 1 and a[j] > P, contradicts (a) */
         luaL_error(L, "invalid order function for sorting");
       lua_pop(L, 1);  /* remove a[j] */
@@ -287,11 +325,11 @@ static IdxT array_partition (lua_State *L, IdxT lo, IdxT up) {
       /* a[lo .. i - 1] <= P <= a[j + 1 .. i .. up] */
       lua_pop(L, 1);  /* pop a[j] */
       /* swap pivot (a[up - 1]) with a[i] to satisfy pos-condition */
-      array_set2(L, up - 1, i);
+      array_set2(L, s, up - 1, i);
       return i;
     }
     /* otherwise, swap a[i] - a[j] to restore invariant and repeat */
-    array_set2(L, i, j);
+    array_set2(L, s, i, j);
   }
 }
 
@@ -311,15 +349,16 @@ static IdxT array_choosePivot (IdxT lo, IdxT up, unsigned int rnd) {
 /*
 ** Quicksort algorithm (recursive function)
 */
-static void array_auxsort (lua_State *L, IdxT lo, IdxT up, unsigned rnd) {
+static void array_auxsort (lua_State *L, const SortState *s,
+                           IdxT lo, IdxT up, unsigned rnd) {
   while (lo < up) {  /* loop for tail recursion */
     IdxT p;  /* Pivot index */
     IdxT n;  /* to be used later */
     /* sort elements 'lo', 'p', and 'up' */
-    ageti(L, 1, lo);
-    ageti(L, 1, up);
-    if (array_sort_comp(L, -1, -2))  /* a[up] < a[lo]? */
-      array_set2(L, lo, up);  /* swap a[lo] - a[up] */
+    ageti(L, s->array, lo);
+    ageti(L, s->array, up);
+    if (array_sort_comp(L, s, -1, -2))  /* a[up] < a[lo]? */
+      array_set2(L, s, lo, up);  /* swap a[lo] - a[up] */
     else
       lua_pop(L, 2);  /* remove both values */
     if (up - lo == 1)  /* only 2 elements? */
@@ -328,33 +367,33 @@ static void array_auxsort (lua_State *L, IdxT lo, IdxT up, unsigned rnd) {
       p = (lo + up)/2;  /* middle element is a good pivot */
     else  /* for larger intervals, it is worth a random pivot */
       p = array_choosePivot(lo, up, rnd);
-    ageti(L, 1, p);
-    ageti(L, 1, lo);
-    if (array_sort_comp(L, -2, -1))  /* a[p] < a[lo]? */
-      array_set2(L, p, lo);  /* swap a[p] - a[lo] */
+    ageti(L, s->array, p);
+    ageti(L, s->array, lo);
+    if (array_sort_comp(L, s, -2, -1))  /* a[p] < a[lo]? */
+      array_set2(L, s, p, lo);  /* swap a[p] - a[lo] */
     else {
       lua_pop(L, 1);  /* remove a[lo] */
-      ageti(L, 1, up);
-      if (array_sort_comp(L, -1, -2))  /* a[up] < a[p]? */
-        array_set2(L, p, up);  /* swap a[up] - a[p] */
+      ageti(L, s->array, up);
+      if (array_sort_comp(L, s, -1, -2))  /* a[up] < a[p]? */
+        array_set2(L, s, p, up);  /* swap a[up] - a[p] */
       else
         lua_pop(L, 2);
     }
     if (up - lo == 2)  /* only 3 elements? */
       return;  /* already sorted */
-    ageti(L, 1, p);  /* get middle element (Pivot) */
+    ageti(L, s->array, p);  /* get middle element (Pivot) */
     lua_pushvalue(L, -1);  /* push Pivot */
-    ageti(L, 1, up - 1);  /* push a[up - 1] */
-    array_set2(L, p, up - 1);  /* swap Pivot (a[p]) with a[up - 1] */
-    p = array_partition(L, lo, up);
+    ageti(L, s->array, up - 1);  /* push a[up - 1] */
+    array_set2(L, s, p, up - 1);  /* swap Pivot (a[p]) with a[up - 1] */
+    p = array_partition(L, s, lo, up);
     /* a[lo .. p - 1] <= a[p] == P <= a[p + 1 .. up] */
     if (p - lo < up - p) {  /* lower interval is smaller? */
-      array_auxsort(L, lo, p - 1, rnd);  /* call recursively for lower interval */
+      array_auxsort(L, s, lo, p - 1, rnd);  /* recurse for lower interval */
       n = p - lo;  /* size of smaller interval */
       lo = p + 1;  /* tail call for [p + 1 .. up] (upper interval) */
     }
     else {
-      array_auxsort(L, p + 1, up, rnd);  /* call recursively for upper interval */
+      array_auxsort(L, s, p + 1, up, rnd);  /* recurse for upper interval */
       n = up - p;  /* size of smaller interval */
       up = p - 1;  /* tail call for [lo .. p - 1]  (lower interval) */
     }
@@ -364,15 +403,24 @@ static void array_auxsort (lua_State *L, IdxT lo, IdxT up, unsigned rnd) {
 }
 
 
-static int asort (lua_State *L) {
-  lua_Integer n = array_getn(L, 1);
+LUALIB_API void luaL_arraysort (lua_State *L, int idx, int comp) {
+  lua_Integer n;
+  SortState s;
+  s.array = lua_absindex(L, idx);
+  s.comp = (comp == 0) ? 0 : lua_absindex(L, comp);
+  n = array_getn(L, s.array);
   if (n > 1) {  /* non-trivial interval? */
-    luaL_argcheck(L, n < INT_MAX, 1, "array too big");
-    if (!lua_isnoneornil(L, 2))  /* is there a 2nd argument? */
-      luaL_checktype(L, 2, LUA_TFUNCTION);  /* must be a function */
-    lua_settop(L, 2);  /* make sure there are two arguments */
-    array_auxsort(L, 0, (IdxT)n - 1, 0);
+    if (n >= INT_MAX)
+      luaL_error(L, "array too big");
+    if (s.comp != 0)
+      luaL_checktype(L, s.comp, LUA_TFUNCTION);
+    array_auxsort(L, &s, 0, (IdxT)n - 1, 0);
   }
+}
+
+
+static int asort (lua_State *L) {
+  luaL_arraysort(L, 1, lua_isnoneornil(L, 2) ? 0 : 2);
   return 0;
 }
 

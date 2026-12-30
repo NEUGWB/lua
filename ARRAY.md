@@ -40,9 +40,84 @@ values. `array.remove` changes the length even when the removed element is
 `null`. These functions require arrays. The `table` library now exposes only
 `table.create`.
 
-The C API adds `LUA_TARRAY`, `lua_createarray`, `lua_arrayresize`, and
-`lua_isarray`. Integer `lua_geti`, `lua_seti`, `lua_rawgeti`, and
-`lua_rawseti` work with arrays. `lua_rawlen` reports the array length.
+## C API
+
+The public C API can create and operate on arrays directly. Include `lua.h`
+for `LUA_TARRAY`, `lua_isarray`, `lua_createarray`, and `lua_arrayresize`.
+Include `lauxlib.h` for `luaL_arrayinsert`, `luaL_arrayremove`,
+`luaL_arraymove`, and `luaL_arraysort`.
+Integer `lua_geti`, `lua_seti`, `lua_rawgeti`, and `lua_rawseti` accept arrays;
+`lua_rawlen` reports their length.
+
+```c
+#include "lua.h"
+#include "lauxlib.h"
+
+static int make_sample (lua_State *L) {
+  lua_createarray(L, 3);     /* pushes [null, null, null] */
+  lua_pushinteger(L, 42);
+  lua_seti(L, -2, 0);        /* pops 42; slot 0 is now 42 */
+  lua_pushstring(L, "last");
+  lua_rawseti(L, -2, 4);     /* pops string; length grows to 5 */
+  return 1;                 /* return the array on top of the stack */
+}
+
+static int first_item (lua_State *L) {
+  luaL_checktype(L, 1, LUA_TARRAY);
+  lua_geti(L, 1, 0);        /* pushes slot 0, including null if it is a hole */
+  return 1;
+}
+
+static int edit_sample (lua_State *L) {
+  luaL_checktype(L, 1, LUA_TARRAY);
+  lua_pushinteger(L, 42);
+  luaL_arrayinsert(L, 1, 0);  /* consumes 42, shifts slots, grows length */
+  luaL_arrayremove(L, 1, 1);  /* pushes removed value, even if nil */
+  lua_pop(L, 1);
+  luaL_arraymove(L, 1, 0, 1, 2, 1);  /* copy [0..1] to [2..3] */
+  luaL_arraysort(L, 1, 0);   /* sort in place; 0 means default order */
+  return 0;
+}
+```
+
+`lua_createarray(L, n)` pushes an array of length `n` filled with holes.
+Indices are `0` through `n - 1`. Writing at index `n` or higher grows the
+length to `index + 1` and leaves skipped positions as holes. Writing a nil
+value leaves a hole without shortening the array. Use `lua_arrayresize(L,
+idx, n)` to grow or shrink it explicitly; growing adds holes and shrinking
+discards the removed values. The array stays at the same stack index.
+
+Both get functions push a value and return its type. A hole or an index
+outside the length returns `LUA_TNIL`; reading a negative index also returns
+`LUA_TNIL`. Both set functions pop the value and reject negative indices.
+`lua_next` visits every array index in order, including holes with nil values.
+As in the rest of the C API, the array's **stack index** is separate from its
+zero-based **element index**: a C function's first argument is stack index 1.
+The source keyword `null` is still represented by `LUA_TNIL` and
+`lua_pushnil` in C.
+
+`luaL_arrayinsert(L, idx, pos)` consumes the value on top of the stack and
+inserts it at `pos` in `[0, length]`. It shifts later slots, including holes,
+and increases the length by one. Keep the array in a stack slot below the
+value being inserted. `luaL_arrayremove(L, idx, pos)` removes a slot in
+`[0, length - 1]`, shifts later slots left, shortens the array, and pushes the
+removed value. On an empty array, `pos == -1` pushes nil without changing it.
+To remove the last slot, pass `(lua_Integer)lua_rawlen(L, idx) - 1`.
+
+`luaL_arraymove(L, fromidx, f, e, t, toidx)` copies the inclusive range
+`[f, e]` from one array to another starting at `t`. It handles overlapping
+ranges and holes, grows the destination as needed, and leaves the stack
+unchanged. If `e < f`, it copies nothing. Source positions beyond the length
+read as holes. Both `fromidx` and `toidx` must be array stack indices.
+
+`luaL_arraysort(L, idx, comp)` sorts in place and leaves the stack unchanged.
+Pass `0` for `comp` to use the default `<` order, or pass the stack index of
+a Lua comparison function. Its behavior for holes and invalid comparison
+functions matches `array.sort`: sorting may raise an error, and a failed sort
+may leave the array partially reordered. All four auxiliary functions raise
+Lua errors for invalid positions or types, so call them within a protected Lua
+call when input may be invalid.
 
 The single-file build supports ANSI C with `-std=c89 -DLUA_USE_C89`.
 Run `testes/array.lua` with the resulting interpreter for a focused check.
+`testes/array_c.c` exercises the C operations using an ANSI C build.
