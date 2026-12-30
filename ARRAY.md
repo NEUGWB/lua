@@ -30,8 +30,21 @@ entry, as it does for tables.
 Array literals use brackets: `[]`, `[1, 2, 3]`, and `[1, null, 3]`.
 The final expression may return multiple values, so `[...]` captures all
 varargs of a vararg function, including trailing `null` values. Braces still
-create tables. For nested arrays, separate adjacent opening brackets with
-spaces (`[ [1, 2] ]`), because `[[` begins a Lua long string.
+create tables. Nested arrays can use adjacent brackets: `[[1]]` is an array
+containing an array. Long strings use triple single or double quotes.
+
+For example:
+
+```lua
+local a = '''raw \n text'''
+local b = """multi
+line"""
+```
+
+They do not interpret escapes; an initial newline is skipped and other
+newlines are normalized to `\n`. Long comments use the same delimiters after
+`--`, for example `--"""comment"""` or `--'''comment'''`. Bracketed long
+comments such as `--[[comment]]` and `--[=[comment]=]` also remain valid.
 
 The array library also provides `insert`, `remove`, `move`, `concat`, `pack`,
 `unpack`, and `sort` with the same argument order as the corresponding table

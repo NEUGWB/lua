@@ -7,6 +7,10 @@ local sparse = [1, null, 3, null]
 assert(#sparse == 4 and sparse[1] == null and sparse[3] == null)
 local nested = [ [1, 2], [3, 4] ]
 assert(#nested == 2 and nested[0][1] == 2 and nested[1][0] == 3)
+local compact = [[1]]
+assert(type(compact) == "array" and #compact == 1 and
+       type(compact[0]) == "array" and #compact[0] == 1 and
+       compact[0][0] == 1)
 
 local function capture(...) { return [...] }
 local captured = capture(1, null, 3, null)

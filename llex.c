@@ -273,12 +273,7 @@ static int read_numeral (LexState *ls, SemInfo *seminfo) {
 }
 
 
-/*
-** read a sequence '[=*[' or ']=*]', leaving the last bracket. If
-** sequence is well formed, return its number of '='s + 2; otherwise,
-** return 1 if it is a single bracket (no '='s and no 2nd bracket);
-** otherwise (an unfinished '[==...') return 0.
-*/
+/* Read '[=*[' or ']=*]', leaving the final bracket. */
 static size_t skip_sep (LexState *ls) {
   size_t count = 0;
   int s = ls->current;
@@ -294,42 +289,80 @@ static size_t skip_sep (LexState *ls) {
 }
 
 
-static void read_long_string (LexState *ls, SemInfo *seminfo, size_t sep) {
-  int line = ls->linenumber;  /* initial line (for error message) */
-  save_and_next(ls);  /* skip 2nd '[' */
-  if (currIsNewline(ls))  /* string starts with a newline? */
-    inclinenumber(ls);  /* skip it */
+static void read_long_bracket_comment (LexState *ls, size_t sep) {
+  int line = ls->linenumber;
+  next(ls);  /* skip second '[' */
+  if (currIsNewline(ls))
+    inclinenumber(ls);
   for (;;) {
     switch (ls->current) {
-      case EOZ: {  /* error */
+      case EOZ: {
+        const char *msg = luaO_pushfstring(ls->L,
+                     "unfinished long comment (starting at line %d)", line);
+        lexerror(ls, msg, TK_EOS);
+        break;  /* to avoid warnings */
+      }
+      case ']': {
+        if (skip_sep(ls) == sep) {
+          next(ls);  /* skip second ']' */
+          luaZ_resetbuffer(ls->buff);
+          return;
+        }
+        luaZ_resetbuffer(ls->buff);
+        break;
+      }
+      case '\n': case '\r': {
+        inclinenumber(ls);
+        break;
+      }
+      default: next(ls);
+    }
+  }
+}
+
+
+static void read_long_quoted_string (LexState *ls, int del,
+                                     SemInfo *seminfo) {
+  int line = ls->linenumber;
+  if (seminfo) save_and_next(ls);  /* skip third opening quote */
+  else next(ls);
+  if (currIsNewline(ls))
+    inclinenumber(ls);  /* skip initial newline */
+  for (;;) {
+    switch (ls->current) {
+      case EOZ: {
         const char *what = (seminfo ? "string" : "comment");
         const char *msg = luaO_pushfstring(ls->L,
                      "unfinished long %s (starting at line %d)", what, line);
         lexerror(ls, msg, TK_EOS);
         break;  /* to avoid warnings */
       }
-      case ']': {
-        if (skip_sep(ls) == sep) {
-          save_and_next(ls);  /* skip 2nd ']' */
-          goto endloop;
-        }
-        break;
-      }
       case '\n': case '\r': {
-        save(ls, '\n');
+        if (seminfo) save(ls, '\n');
         inclinenumber(ls);
-        if (!seminfo) luaZ_resetbuffer(ls->buff);  /* avoid wasting space */
         break;
       }
       default: {
+        int c = ls->current;
         if (seminfo) save_and_next(ls);
         else next(ls);
+        if (c == del && ls->current == del) {
+          if (seminfo) save_and_next(ls);
+          else next(ls);
+          if (ls->current == del) {
+            if (seminfo) {
+              save_and_next(ls);
+              seminfo->ts = luaX_newstring(ls, luaZ_buffer(ls->buff) + 3,
+                                           luaZ_bufflen(ls->buff) - 6);
+            }
+            else next(ls);
+            return;
+          }
+        }
+        break;
       }
     }
-  } endloop:
-  if (seminfo)
-    seminfo->ts = luaX_newstring(ls, luaZ_buffer(ls->buff) + sep,
-                                     luaZ_bufflen(ls->buff) - 2 * sep);
+  }
 }
 
 
@@ -403,6 +436,15 @@ static int readdecesc (LexState *ls) {
 
 static void read_string (LexState *ls, int del, SemInfo *seminfo) {
   save_and_next(ls);  /* keep delimiter (for error messages) */
+  if (ls->current == del) {
+    save_and_next(ls);  /* empty string or long-string opener */
+    if (ls->current == del) {
+      read_long_quoted_string(ls, del, seminfo);
+      return;
+    }
+    seminfo->ts = luaX_newstring(ls, "", 0);
+    return;
+  }
   while (ls->current != del) {
     switch (ls->current) {
       case EOZ:
@@ -481,12 +523,22 @@ static int llex (LexState *ls, SemInfo *seminfo) {
         if (ls->current != '-') return '-';
         /* else is a comment */
         next(ls);
-        if (ls->current == '[') {  /* long comment? */
+        if (ls->current == '"' || ls->current == '\'') {
+          int del = ls->current;
+          next(ls);
+          if (ls->current == del) {
+            next(ls);
+            if (ls->current == del) {
+              read_long_quoted_string(ls, del, NULL);
+              break;
+            }
+          }
+        }
+        else if (ls->current == '[') {
           size_t sep = skip_sep(ls);
-          luaZ_resetbuffer(ls->buff);  /* 'skip_sep' may dirty the buffer */
+          luaZ_resetbuffer(ls->buff);
           if (sep >= 2) {
-            read_long_string(ls, NULL, sep);  /* skip long comment */
-            luaZ_resetbuffer(ls->buff);  /* previous call may dirty the buff. */
+            read_long_bracket_comment(ls, sep);
             break;
           }
         }
@@ -495,14 +547,8 @@ static int llex (LexState *ls, SemInfo *seminfo) {
           next(ls);  /* skip until end of line (or end of file) */
         break;
       }
-      case '[': {  /* long string or simply '[' */
-        size_t sep = skip_sep(ls);
-        if (sep >= 2) {
-          read_long_string(ls, seminfo, sep);
-          return TK_STRING;
-        }
-        else if (sep == 0)  /* '[=...' missing second bracket? */
-          lexerror(ls, "invalid long string delimiter", TK_STRING);
+      case '[': {  /* array constructor or index */
+        next(ls);
         return '[';
       }
       case '=': {
