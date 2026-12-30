@@ -98,6 +98,7 @@
 #include "ltm.c"
 #include "lstring.c"
 #include "ltable.c"
+#include "larray.c"
 #include "ldo.c"
 #include "lvm.c"
 #include "lapi.c"
@@ -117,6 +118,7 @@
 #include "lstrlib.c"
 #include "ltablib.c"
 #include "lutf8lib.c"
+#include "larraylib.c"
 #include "linit.c"
 #endif
 

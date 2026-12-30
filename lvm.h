@@ -10,6 +10,7 @@
 
 #include "ldo.h"
 #include "lobject.h"
+#include "larray.h"
 #include "ltm.h"
 
 
@@ -87,8 +88,9 @@ typedef enum {
 ** of 'luaH_getint'.
 */
 #define luaV_fastgeti(t,k,res,tag) \
-  if (!ttistable(t)) tag = LUA_VNOTABLE; \
-  else { luaH_fastgeti(hvalue(t), k, res, tag); }
+  if (ttistable(t)) { luaH_fastgeti(hvalue(t), k, res, tag); } \
+  else if (ttisarray(t)) tag = luaA_geti(avalue(t), k, res); \
+  else tag = LUA_VNOTABLE
 
 
 #define luaV_fastset(t,k,val,hres,f) \

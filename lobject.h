@@ -742,6 +742,27 @@ typedef union Closure {
 #define sethvalue2s(L,o,h)	sethvalue(L,s2v(o),h)
 
 
+#define LUA_VARRAY	makevariant(LUA_TARRAY, 0)
+#define ttisarray(o)	checktag((o), ctb(LUA_VARRAY))
+#define avalue(o)	check_exp(ttisarray(o), gco2a(val_(o).gc))
+
+#define setavalue(L,obj,x) \
+  { TValue *io = (obj); Array *x_ = (x); \
+    val_(io).gc = obj2gco(x_); settt_(io, ctb(LUA_VARRAY)); \
+    checkliveness(L,io); }
+
+#define setavalue2s(L,o,a)	setavalue(L,s2v(o),a)
+
+
+typedef struct Array {
+  CommonHeader;
+  lua_Unsigned len;
+  lua_Unsigned size;
+  TValue *values;
+  GCObject *gclist;
+} Array;
+
+
 /*
 ** Nodes for Hash tables: A pack of two TValue's (key-value pairs)
 ** plus a 'next' field to link colliding entries. The distribution
@@ -778,8 +799,6 @@ typedef struct Table {
   CommonHeader;
   lu_byte flags;  /* 1<<p means tagmethod(p) is not present */
   lu_byte lsizenode;  /* log2 of number of slots of 'node' array */
-  unsigned int asize;  /* number of slots in 'array' array */
-  Value *array;  /* array part */
   Node *node;
   struct Table *metatable;
   GCObject *gclist;

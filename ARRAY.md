@@ -1,0 +1,37 @@
+# Array type
+
+This fork stores every table key in the hash part. It also adds a separate
+`array` value type with contiguous, dynamically sized storage.
+
+```lua
+local a = array.create(2)    -- length 2, both positions are holes
+a[1] = "first"
+a[4] = "fourth"             -- grows to length 4; a[3] is nil
+print(type(a), #a, a[4])    -- array  4  fourth
+array.resize(a, 1)          -- truncates to length 1
+
+array.insert(a, 1, "new")  -- shifts elements and grows the array
+array.remove(a, 1)         -- shifts elements and shrinks the array
+```
+
+Array indices start at 1. Writes require a positive integer, including a
+floating point value exactly equal to an integer. Reading an absent index
+returns `nil`. An array can contain holes (`nil`) at any position within its
+length; `array.create(n)` creates `n` holes. Assigning `nil` does not shorten
+the array; use `array.resize(a, n)` to change its length explicitly. `pairs` visits every
+index, including those with `nil` values. `ipairs` stops at the first `nil`
+entry, as it does for tables.
+
+The array library also provides `insert`, `remove`, `move`, `concat`, `pack`,
+`unpack`, and `sort` with the same argument order as the corresponding table
+functions. `array.pack(...)` uses the array length to retain trailing `nil`
+values. `array.remove` changes the length even when the removed element is
+`nil`. These functions require arrays. The `table` library now exposes only
+`table.create`.
+
+The C API adds `LUA_TARRAY`, `lua_createarray`, `lua_arrayresize`, and
+`lua_isarray`. Integer `lua_geti`, `lua_seti`, `lua_rawgeti`, and
+`lua_rawseti` work with arrays. `lua_rawlen` reports the array length.
+
+The single-file build supports ANSI C with `-std=c89 -DLUA_USE_C89`.
+Run `testes/array.lua` with the resulting interpreter for a focused check.

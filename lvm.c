@@ -294,6 +294,12 @@ lu_byte luaV_finishget (lua_State *L, const TValue *t, TValue *key,
   int loop;  /* counter to avoid infinite loops */
   const TValue *tm;  /* metamethod */
   for (loop = 0; loop < MAXTAGLOOP; loop++) {
+    if (ttisarray(t)) {
+      tag = luaA_get(avalue(t), key, s2v(val));
+      if (tagisempty(tag))
+        setnilvalue2s(val);
+      return tag;
+    }
     if (tag == LUA_VNOTABLE) {  /* 't' is not a table? */
       lua_assert(!ttistable(t));
       tm = luaT_gettmbyobj(L, t, TM_INDEX);
@@ -337,6 +343,14 @@ void luaV_finishset (lua_State *L, const TValue *t, TValue *key,
   int loop;  /* counter to avoid infinite loops */
   for (loop = 0; loop < MAXTAGLOOP; loop++) {
     const TValue *tm;  /* '__newindex' metamethod */
+    if (ttisarray(t)) {
+      Array *a = avalue(t);
+      setavalue2s(L, L->top.p, a);  /* anchor 'a' */
+      L->top.p++;  /* assume EXTRA_STACK */
+      luaA_set(L, a, key, val);
+      L->top.p--;
+      return;
+    }
     if (hres != HNOTATABLE) {  /* is 't' a table? */
       Table *h = hvalue(t);  /* save 't' table */
       tm = fasttm(L, h->metatable, TM_NEWINDEX);  /* get metamethod */
@@ -738,6 +752,10 @@ void luaV_concat (lua_State *L, int total) {
 void luaV_objlen (lua_State *L, StkId ra, const TValue *rb) {
   const TValue *tm;
   switch (ttypetag(rb)) {
+    case LUA_VARRAY: {
+      setivalue(s2v(ra), l_castU2S(avalue(rb)->len));
+      return;
+    }
     case LUA_VTABLE: {
       Table *h = hvalue(rb);
       tm = fasttm(L, h->metatable, TM_LEN);
@@ -1428,7 +1446,7 @@ void luaV_execute (lua_State *L, CallInfo *ci) {
         t = luaH_new(L);  /* memory allocation */
         sethvalue2s(L, ra, t);
         if (b != 0 || c != 0)
-          luaH_resize(L, t, c, b);  /* idem */
+          luaH_resize(L, t, c + b);  /* idem */
         checkGC(L, ra + 1);
         vmbreak;
       }
@@ -1919,15 +1937,9 @@ void luaV_execute (lua_State *L, CallInfo *ci) {
           last += cast_uint(GETARG_Ax(*pc)) * (MAXARG_vC + 1);
           pc++;
         }
-        /* when 'n' is known, table should have proper size */
-        if (last > h->asize) {  /* needs more space? */
-          /* fixed-size sets should have space preallocated */
-          lua_assert(GETARG_vB(i) == 0);
-          luaH_resizearray(L, h, last);  /* preallocate it at once */
-        }
         for (; n > 0; n--) {
           TValue *val = s2v(ra + n);
-          obj2arr(h, last - 1, val);
+          luaH_setint(L, h, last, val);
           last--;
           luaC_barrierback(L, obj2gco(h), val);
         }

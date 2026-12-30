@@ -30,7 +30,7 @@ static const char udatatypename[] = "userdata";
 LUAI_DDEF const char *const luaT_typenames_[LUA_TOTALTYPES] = {
   "no value",
   "nil", "boolean", udatatypename, "number",
-  "string", "table", "function", udatatypename, "thread",
+  "string", "table", "function", udatatypename, "thread", "array",
   "upvalue", "proto" /* these last cases are used for tests only */
 };
 
@@ -234,7 +234,7 @@ static void createvarargtab (lua_State *L, StkId f, int n) {
   Table *t = luaH_new(L);
   sethvalue(L, s2v(L->top.p), t);
   L->top.p++;
-  luaH_resize(L, t, cast_uint(n), 1);
+  luaH_resize(L, t, cast_uint(n) + 1);
   setsvalue(L, &key, luaS_new(L, "n"));  /* key is "n" */
   setivalue(&value, n);  /* value is n */
   /* No need to anchor the key: Due to the resize, the next operation

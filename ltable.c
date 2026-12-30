@@ -11,11 +11,7 @@
 
 
 /*
-** Implementation of tables (aka arrays, objects, or hash tables).
-** Tables keep its elements in two parts: an array part and a hash part.
-** Non-negative integer keys are all candidates to be kept in the array
-** part. The actual size of the array is the largest 'n' such that
-** more than half the slots between 1 and n are in use.
+** Implementation of tables as hash tables.
 ** Hash uses a mix of chained scatter table with Brent's variation.
 ** A main invariant of these tables is that, if an element is not
 ** in its main position (i.e. the 'original' position that its hash gives
@@ -64,31 +60,10 @@ typedef union {
 
 
 /*
-** MAXABITS is the largest integer such that 2^MAXABITS fits in an
-** unsigned int.
-*/
-#define MAXABITS	(l_numbits(int) - 1)
-
-
-/*
-** MAXASIZEB is the maximum number of elements in the array part such
-** that the size of the array fits in 'size_t'. (See 'concretesize'.)
-*/
-#define MAXASIZEB	((MAX_SIZET - sizeof(unsigned))/(sizeof(Value) + 1))
-
-
-/*
-** MAXASIZE is the maximum size of the array part. It is the minimum
-** between 2^MAXABITS and MAXASIZEB.
-*/
-#define MAXASIZE  \
-    (((1u << MAXABITS) < MAXASIZEB) ? (1u << MAXABITS) : cast_uint(MAXASIZEB))
-
-/*
 ** MAXHBITS is the largest integer such that 2^MAXHBITS fits in a
 ** signed int.
 */
-#define MAXHBITS	(MAXABITS - 1)
+#define MAXHBITS	(l_numbits(int) - 2)
 
 
 /*
@@ -284,8 +259,7 @@ static int equalkey (const TValue *k1, const Node *n2, int deadok) {
 
 
 /*
-** "Generic" get version. (Not that generic: not valid for integers,
-** which may be in array part, nor for floats with integral values.)
+** "Generic" get version. Floats with integral values must be normalized.
 ** See explanation about 'deadok' in function 'equalkey'.
 */
 static const TValue *getgeneric (Table *t, const TValue *key, int deadok) {
@@ -303,73 +277,28 @@ static const TValue *getgeneric (Table *t, const TValue *key, int deadok) {
 }
 
 
-/*
-** Return the index 'k' (converted to an unsigned) if it is inside
-** the range [1, limit].
-*/
-static unsigned checkrange (lua_Integer k, unsigned limit) {
-  return (l_castS2U(k) - 1u < limit) ? cast_uint(k) : 0;
-}
-
-
-/*
-** Return the index 'k' if 'k' is an appropriate key to live in the
-** array part of a table, 0 otherwise.
-*/
-#define arrayindex(k)	checkrange(k, MAXASIZE)
-
-
-/*
-** Check whether an integer key is in the array part of a table and
-** return its index there, or zero.
-*/
-#define ikeyinarray(t,k)	checkrange(k, t->asize)
-
-
-/*
-** Check whether a key is in the array part of a table and return its
-** index there, or zero.
-*/
-static unsigned keyinarray (Table *t, const TValue *key) {
-  return (ttisinteger(key)) ? ikeyinarray(t, ivalue(key)) : 0;
-}
-
-
-/*
-** returns the index of a 'key' for table traversals. First goes all
-** elements in the array part, then elements in the hash part. The
-** beginning of a traversal is signaled by 0.
-*/
-static unsigned findindex (lua_State *L, Table *t, TValue *key,
-                               unsigned asize) {
+/* Return the index of a key for table traversal. */
+static unsigned findindex (lua_State *L, Table *t, TValue *key) {
   unsigned int i;
   if (ttisnil(key)) return 0;  /* first iteration */
-  i = keyinarray(t, key);
-  if (i != 0)  /* is 'key' inside array part? */
-    return i;  /* yes; that's the index */
-  else {
+  if (ttisfloat(key)) {
+    lua_Integer k;
+    if (luaV_flttointeger(fltvalue(key), &k, F2Ieq))
+      setivalue(key, k);
+  }
+  {
     const TValue *n = getgeneric(t, key, 1);
     if (l_unlikely(isabstkey(n)))
-      luaG_runerror(L, "invalid key to 'next'");  /* key not found */
-    i = cast_uint(nodefromval(n) - gnode(t, 0));  /* key index in hash table */
-    /* hash elements are numbered after array ones */
-    return (i + 1) + asize;
+      luaG_runerror(L, "invalid key to 'next'");
+    i = cast_uint(nodefromval(n) - gnode(t, 0));
+    return i + 1;
   }
 }
 
 
 int luaH_next (lua_State *L, Table *t, StkId key) {
-  unsigned int asize = t->asize;
-  unsigned int i = findindex(L, t, s2v(key), asize);  /* find original key */
-  for (; i < asize; i++) {  /* try first array part */
-    lu_byte tag = *getArrTag(t, i);
-    if (!tagisempty(tag)) {  /* a non-empty entry? */
-      setivalue(s2v(key), cast_int(i) + 1);
-      farr2val(t, i, tag, s2v(key + 1));
-      return 1;
-    }
-  }
-  for (i -= asize; i < sizenode(t); i++) {  /* hash part */
+  unsigned int i = findindex(L, t, s2v(key));
+  for (; i < sizenode(t); i++) {
     if (!isempty(gval(gnode(t, i)))) {  /* a non-empty entry? */
       Node *n = gnode(t, i);
       getnodekey(L, s2v(key), n);
@@ -410,107 +339,12 @@ static void newcheckedkey (Table *t, const TValue *key, TValue *value);
 
 
 /*
-** Structure to count the keys in a table.
-** 'total' is the total number of keys in the table.
-** 'na' is the number of *array indices* in the table (see 'arrayindex').
-** 'deleted' is true if there are deleted nodes in the hash part.
-** 'nums' is a "count array" where 'nums[i]' is the number of integer
-** keys between 2^(i - 1) + 1 and 2^i. Note that 'na' is the summation
-** of 'nums'.
+** Count live keys and deleted nodes during a rehash.
 */
 typedef struct {
   unsigned total;
-  unsigned na;
   int deleted;
-  unsigned nums[MAXABITS + 1];
 } Counters;
-
-
-/*
-** Check whether it is worth to use 'na' array entries instead of 'nh'
-** hash nodes. (A hash node uses ~3 times more memory than an array
-** entry: Two values plus 'next' versus one value.) Evaluate with size_t
-** to avoid overflows.
-*/
-#define arrayXhash(na,nh)	(cast_sizet(na) <= cast_sizet(nh) * 3)
-
-/*
-** Compute the optimal size for the array part of table 't'.
-** This size maximizes the number of elements going to the array part
-** while satisfying the condition 'arrayXhash' with the use of memory if
-** all those elements went to the hash part.
-** 'ct->na' enters with the total number of array indices in the table
-** and leaves with the number of keys that will go to the array part;
-** return the optimal size for the array part.
-*/
-static unsigned computesizes (Counters *ct) {
-  int i;
-  unsigned int twotoi;  /* 2^i (candidate for optimal size) */
-  unsigned int a = 0;  /* number of elements smaller than 2^i */
-  unsigned int na = 0;  /* number of elements to go to array part */
-  unsigned int optimal = 0;  /* optimal size for array part */
-  /* traverse slices while 'twotoi' does not overflow and total of array
-     indices still can satisfy 'arrayXhash' against the array size */
-  for (i = 0, twotoi = 1;
-       twotoi > 0 && arrayXhash(twotoi, ct->na);
-       i++, twotoi *= 2) {
-    unsigned nums = ct->nums[i];
-    a += nums;
-    if (nums > 0 &&  /* grows array only if it gets more elements... */
-        arrayXhash(twotoi, a)) {  /* ...while using "less memory" */
-      optimal = twotoi;  /* optimal size (till now) */
-      na = a;  /* all elements up to 'optimal' will go to array part */
-    }
-  }
-  ct->na = na;
-  return optimal;
-}
-
-
-static void countint (lua_Integer key, Counters *ct) {
-  unsigned int k = arrayindex(key);
-  if (k != 0) {  /* is 'key' an array index? */
-    ct->nums[luaO_ceillog2(k)]++;  /* count as such */
-    ct->na++;
-  }
-}
-
-
-l_sinline int arraykeyisempty (const Table *t, unsigned key) {
-  int tag = *getArrTag(t, key - 1);
-  return tagisempty(tag);
-}
-
-
-/*
-** Count keys in array part of table 't'.
-*/
-static void numusearray (const Table *t, Counters *ct) {
-  int lg;
-  unsigned int ttlg;  /* 2^lg */
-  unsigned int ause = 0;  /* summation of 'nums' */
-  unsigned int i = 1;  /* index to traverse all array keys */
-  unsigned int asize = t->asize;
-  /* traverse each slice */
-  for (lg = 0, ttlg = 1; lg <= MAXABITS; lg++, ttlg *= 2) {
-    unsigned int lc = 0;  /* counter */
-    unsigned int lim = ttlg;
-    if (lim > asize) {
-      lim = asize;  /* adjust upper limit */
-      if (i > lim)
-        break;  /* no more elements to count */
-    }
-    /* count elements in range (2^(lg - 1), 2^lg] */
-    for (; i <= lim; i++) {
-      if (!arraykeyisempty(t, i))
-        lc++;
-    }
-    ct->nums[lg] += lc;
-    ause += lc;
-  }
-  ct->total += ause;
-  ct->na += ause;
-}
 
 
 /*
@@ -529,59 +363,9 @@ static void numusehash (const Table *t, Counters *ct) {
     }
     else {
       total++;
-      if (keyisinteger(n))
-        countint(keyival(n), ct);
     }
   }
   ct->total += total;
-}
-
-
-/*
-** Convert an "abstract size" (number of slots in an array) to
-** "concrete size" (number of bytes in the array).
-*/
-static size_t concretesize (unsigned int size) {
-  if (size == 0)
-    return 0;
-  else  /* space for the two arrays plus an unsigned in between */
-    return size * (sizeof(Value) + 1) + sizeof(unsigned);
-}
-
-
-/*
-** Allocate a new array part with the given size, or reuse the
-** original array if the size fits. Raises an error if there is
-** a memory allocation error. ('luaM_newblock' does that.)
-*/
-static Value *allocarray (lua_State *L , Table *t, unsigned newasize) {
-  if (t->asize == newasize)  /* not changing size? */
-    return t->array - t->asize;  /* keep original array */
-  else
-    return cast(Value *, luaM_newblock(L, concretesize(newasize)));
-}
-
-
-static void freearray (lua_State *L , Table *t) {
-  if (t->array != NULL)
-    luaM_freemem(L, t->array - t->asize, concretesize(t->asize));
-}
-
-
-/*
-** Copy the values from the array part of 'oldt' to the array part of
-** 'newt'. (The number of elements to move is the smallest between
-** how many elements there are in 'oldt' and how many elements fit in
-** 'newt'.)
-*/
-static void copyarray (Table *oldt, Table *newt) {
-  unsigned oldasize = oldt->asize;
-  if (oldasize > 0) {  /* is there an old array? */
-    unsigned newasize = newt->asize;
-    unsigned tomove = (oldasize < newasize) ? oldasize : newasize;
-    size_t tomoveb = concretesize(tomove);  /* size in bytes */
-    memcpy(newt->array - tomove, oldt->array - tomove, tomoveb);
-  }
 }
 
 
@@ -606,9 +390,7 @@ static void inithashempty (Table *t, unsigned size) {
 /*
 ** Creates an array for the hash part of a table with the given size.
 ** Returns a boolean, true iff there were no (allocation) errors. When
-** this function is called, the new array part has been already
-** allocated; so, if it allocates the new hash array successfully, no
-** more errors are possible and the code is free to modify the table.
+** The caller leaves the old hash part in place until this succeeds.
 */
 static int allochash (lua_State *L, Table *t, int lsize) {
   unsigned size = twoto(lsize);  /* number of entries in the new array */
@@ -653,132 +435,44 @@ static void reinserthash (lua_State *L, Table *ot, Table *t) {
 
 
 /*
-** Insert into the hash part of table 'newt' the elements from the
-** vanishing slice of the array part in 'oldt'.
+** Resize the hash part of table 't'. Keep the old nodes until the new
+** allocation succeeds, then reinsert live entries and free the old nodes.
 */
-static void reinsertOldSlice (Table *oldt, Table *newt) {
-  unsigned i;
-  unsigned oldasize = oldt->asize;
-  unsigned newasize = newt->asize;
-  for (i = newasize; i < oldasize; i++) {  /* traverse vanishing slice */
-    lu_byte tag = *getArrTag(oldt, i);
-    if (!tagisempty(tag)) {  /* a non-empty entry? */
-      TValue key, aux;
-      setivalue(&key, l_castU2S(i) + 1);  /* make the key */
-      farr2val(oldt, i, tag, &aux);  /* copy value into 'aux' */
-      insertkey(newt, &key, &aux);  /* insert entry into the hash part */
-    }
-  }
-}
-
-
-/*
-** Clear new slice of the array.
-*/
-static void clearNewSlice (Table *t, unsigned oldasize, unsigned newasize) {
-  for (; oldasize < newasize; oldasize++)
-    *getArrTag(t, oldasize) = LUA_VEMPTY;
-}
-
-
-/*
-** Resize table 't' for the new given sizes. Both allocations (for the
-** array part and for the hash part) can fail, so the function first
-** allocates both parts, before changing anything in the table.  If the
-** first allocation, for the array part, fails, the allocation raised an
-** error and that is it.  (We could reallocate the array part, but we
-** still would need to move the elements to their new position, so the
-** copy implicit in realloc would be a waste. Moreover, most allocators
-** would allocate a new array anyway when the new size is double the old
-** one, the most common case.)  Then it allocates a new hash part. Then,
-** it handles the values of the vanishing array part (if any), first
-** copying those that fit into the new array part and then inserting
-** the others into the new hash part; then it frees the old array
-** part. Finally, it reinserts the elements from the old hash part into
-** the table and frees the old hash part.
-**
-** Note that if the new size for the array part ('newasize') is equal to
-** the old size, this function will do nothing with that part.
-*/
-void luaH_resize (lua_State *L, Table *t, unsigned newasize,
-                                          unsigned nhsize) {
-  Value *otherarray;
+void luaH_resize (lua_State *L, Table *t, unsigned nhsize) {
   Table origt;  /* to keep some of the original table's parts */
   int lhsize = (nhsize == 0) ? 0 : luaO_ceillog2(nhsize);
-  if (newasize > MAXASIZE || lhsize > MAXHBITS || (1u << lhsize) > MAXHSIZE)
+  if (lhsize > MAXHBITS || (1u << lhsize) > MAXHSIZE)
     luaG_runerror(L, "table overflow");
   origt.flags = t->flags; origt.lsizenode = t->lsizenode;
-  origt.asize = t->asize; origt.array = t->array; origt.node = t->node;
-  otherarray = allocarray(L, t, newasize);  /* doesn't return if error */
+  origt.node = t->node;
   if (nhsize == 0)  /* no hash part? */
     setdummynode(t);
   else if (!allochash(L, t, lhsize)) {  /* hash allocation failed? */
-    if (newasize != t->asize)  /* created a new array? */
-      luaM_freemem(L, otherarray, concretesize(newasize));  /* free it */
     luaM_error(L);  /* raise memory error */
-  }
-  /* both new parts allocated; no errors after this point */
-  if (newasize != t->asize) {  /* not reusing original array? */
-    if (newasize == 0) {
-      t->array = NULL;
-      t->asize = 0;
-    }
-    else {
-      t->array = otherarray + newasize; /* points to the end of value segment */
-      t->asize = newasize;  /* now 't' is using the new arrays */
-      clearNewSlice(t, origt.asize, newasize);
-      copyarray(&origt, t);
-      *lenhint(t) = newasize / 2u;  /* set a valid initial hint */
-    }
-    reinsertOldSlice(&origt, t);
-    freearray(L, &origt);  /* free original array part */
   }
   reinserthash(L, &origt, t);
   freehash(L, &origt);  /* free original hash part */
 }
 
 
-void luaH_resizearray (lua_State *L, Table *t, unsigned int nasize) {
-  unsigned nsize = allocsizenode(t);
-  luaH_resize(L, t, nasize, nsize);
-}
-
-
 /*
-** Rehash a table. First, count its keys. If there are array indices
-** outside the array part, compute the new best size for that part.
-** Then, resize the table.
+** Rehash a table after counting its live and deleted entries.
 */
 static void rehash (lua_State *L, Table *t, const TValue *ek) {
-  unsigned asize;  /* optimal size for array part */
   Counters ct;
-  unsigned i;
   unsigned nsize;  /* size for the hash part */
-  /* reset counts */
-  for (i = 0; i <= MAXABITS; i++) ct.nums[i] = 0;
-  ct.na = 0;
+  cast(void, ek);
   ct.deleted = 0;
   ct.total = 1;  /* count extra key */
-  if (ttisinteger(ek))
-    countint(ivalue(ek), &ct);  /* extra key may go to array */
   numusehash(t, &ct);  /* count keys in hash part */
-  if (ct.na == 0) {
-    /* no new keys to enter array part; keep it with the same size */
-    asize = t->asize;
-  }
-  else {  /* compute best size for array part */
-    numusearray(t, &ct);  /* count keys in array part */
-    asize = computesizes(&ct);  /* compute new size for array part */
-  }
-  /* all keys not in the array part go to the hash part */
-  nsize = ct.total - ct.na;
+  nsize = ct.total;
   if (ct.deleted) {  /* table has deleted entries? */
     /* insertion-deletion-insertion: give hash some extra size to
        avoid repeated resizings */
     nsize += nsize >> 2;
   }
   /* resize the table to new computed sizes */
-  luaH_resize(L, t, asize, nsize);
+  luaH_resize(L, t, nsize);
 }
 
 /*
@@ -791,15 +485,13 @@ Table *luaH_new (lua_State *L) {
   Table *t = gco2t(o);
   t->metatable = NULL;
   t->flags = maskflags;  /* table has no metamethod fields */
-  t->array = NULL;
-  t->asize = 0;
   setdummynode(t);
   return t;
 }
 
 
 lu_mem luaH_size (Table *t) {
-  lu_mem sz = cast(lu_mem, sizeof(Table)) + concretesize(t->asize);
+  lu_mem sz = cast(lu_mem, sizeof(Table));
   if (!isdummy(t))
     sz += sizehash(t);
   return sz;
@@ -811,7 +503,6 @@ lu_mem luaH_size (Table *t) {
 */
 void luaH_free (lua_State *L, Table *t) {
   freehash(L, t);
-  freearray(L, t);
   luaM_free(L, t);
 }
 
@@ -890,14 +581,9 @@ static int insertkey (Table *t, const TValue *key, TValue *value) {
 ** key is valid, and the value is not nil.
 */
 static void newcheckedkey (Table *t, const TValue *key, TValue *value) {
-  unsigned i = keyinarray(t, key);
-  if (i > 0)  /* is key in the array part? */
-    obj2arr(t, i - 1, value);  /* set value in the array */
-  else {
-    int done = insertkey(t, key, value);  /* insert key in the hash part */
-    lua_assert(done);  /* it cannot fail */
-    cast(void, done);  /* to avoid warnings */
-  }
+  int done = insertkey(t, key, value);
+  lua_assert(done);
+  cast(void, done);
 }
 
 
@@ -918,7 +604,6 @@ static void luaH_newkey (lua_State *L, Table *t, const TValue *key,
 
 static const TValue *getintfromhash (Table *t, lua_Integer key) {
   Node *n = hashint(t, key);
-  lua_assert(!ikeyinarray(t, key));
   for (;;) {  /* check whether 'key' is somewhere in the chain */
     if (keyisinteger(n) && keyival(n) == key)
       return gval(n);  /* that's it */
@@ -947,15 +632,7 @@ static lu_byte finishnodeget (const TValue *val, TValue *res) {
 
 
 lu_byte luaH_getint (Table *t, lua_Integer key, TValue *res) {
-  unsigned k = ikeyinarray(t, key);
-  if (k > 0) {
-    lu_byte tag = *getArrTag(t, k - 1);
-    if (!tagisempty(tag))
-      farr2val(t, k - 1, tag, res);
-    return tag;
-  }
-  else
-    return finishnodeget(getintfromhash(t, key), res);
+  return finishnodeget(getintfromhash(t, key), res);
 }
 
 
@@ -1065,7 +742,6 @@ static int rawfinishnodeset (const TValue *slot, TValue *val) {
 
 
 int luaH_psetint (Table *t, lua_Integer key, TValue *val) {
-  lua_assert(!ikeyinarray(t, key));
   return finishnodeset(t, getintfromhash(t, key), val);
 }
 
@@ -1169,12 +845,8 @@ void luaH_finishset (lua_State *L, Table *t, const TValue *key,
     }
     luaH_newkey(L, t, actk, value);
   }
-  else if (hres > 0) {  /* regular Node? */
+  else {  /* regular Node */
     setobj2t(L, gval(gnode(t, hres - HFIRSTNODE)), value);
-  }
-  else {  /* array entry */
-    hres = ~hres;  /* real index */
-    obj2arr(t, cast_uint(hres), value);
   }
 }
 
@@ -1195,23 +867,18 @@ void luaH_set (lua_State *L, Table *t, const TValue *key, TValue *value) {
 ** integers cannot be keys to metamethods.)
 */
 void luaH_setint (lua_State *L, Table *t, lua_Integer key, TValue *value) {
-  unsigned ik = ikeyinarray(t, key);
-  if (ik > 0)
-    obj2arr(t, ik - 1, value);
-  else {
-    int ok = rawfinishnodeset(getintfromhash(t, key), value);
-    if (!ok) {
-      TValue k;
-      setivalue(&k, key);
-      luaH_newkey(L, t, &k, value);
-    }
+  int ok = rawfinishnodeset(getintfromhash(t, key), value);
+  if (!ok) {
+    TValue k;
+    setivalue(&k, key);
+    luaH_newkey(L, t, &k, value);
   }
 }
 
 
 /*
-** Try to find a boundary in the hash part of table 't'. From the
-** caller, we know that 'asize + 1' is present. We want to find a larger
+** Try to find a boundary in table 't'. The caller knows that t[1] is
+** present. We want to find a larger
 ** key that is absent from the table, so that we can do a binary search
 ** between the two keys to find a boundary. We keep doubling 'j' until
 ** we get an absent index.  If the doubling would overflow, we try
@@ -1220,21 +887,12 @@ void luaH_setint (lua_State *L, Table *t, lua_Integer key, TValue *value) {
 ** equal because it is absent while 'i' is present.) Otherwise, 'j' is a
 ** boundary. ('j + 1' cannot be a present integer key because it is not
 ** a valid integer in Lua.)
-** About 'rnd': If we used a fixed algorithm, a bad actor could fill
-** a table with only the keys that would be probed, in such a way that
-** a small table could result in a huge length. To avoid that, we use
-** the state's seed as a source of randomness. For the first probe,
-** we "randomly double" 'i' by adding to it a random number roughly its
-** width.
+** Use the state's seed to vary probes after the first one.
 */
-static lua_Unsigned hash_search (lua_State *L, Table *t, unsigned asize) {
-  lua_Unsigned i = asize + 1;  /* caller ensures t[i] is present */
+static lua_Unsigned hash_search (lua_State *L, Table *t) {
+  lua_Unsigned i = 1;  /* caller ensures t[1] is present */
   unsigned rnd = G(L)->seed;
-  int n = (asize > 0) ? luaO_ceillog2(asize) : 0;  /* width of 'asize' */
-  unsigned mask = (1u << n) - 1;  /* 11...111 with the width of 'asize' */
-  unsigned incr = (rnd & mask) + 1;  /* first increment (at least 1) */
-  lua_Unsigned j = (incr <= l_castS2U(LUA_MAXINTEGER) - i) ? i + incr : i + 1;
-  rnd >>= n;  /* used 'n' bits from 'rnd' */
+  lua_Unsigned j = 2;
   while (!hashkeyisempty(t, j)) {  /* repeat until an absent t[j] */
     i = j;  /* 'i' is a present index */
     if (j <= l_castS2U(LUA_MAXINTEGER)/2 - 1) {
@@ -1259,78 +917,16 @@ static lua_Unsigned hash_search (lua_State *L, Table *t, unsigned asize) {
 }
 
 
-static unsigned int binsearch (Table *array, unsigned int i, unsigned int j) {
-  lua_assert(i <= j);
-  while (j - i > 1u) {  /* binary search */
-    unsigned int m = (i + j) / 2;
-    if (arraykeyisempty(array, m)) j = m;
-    else i = m;
-  }
-  return i;
-}
-
-
-/* return a border, saving it as a hint for next call */
-static lua_Unsigned newhint (Table *t, unsigned hint) {
-  lua_assert(hint <= t->asize);
-  *lenhint(t) = hint;
-  return hint;
-}
-
-
 /*
 ** Try to find a border in table 't'. (A 'border' is an integer index
 ** such that t[i] is present and t[i+1] is absent, or 0 if t[1] is absent,
 ** or 'maxinteger' if t[maxinteger] is present.)
-** If there is an array part, try to find a border there. First try
-** to find it in the vicinity of the previous result (hint), to handle
-** cases like 't[#t + 1] = val' or 't[#t] = nil', that move the border
-** by one entry. Otherwise, do a binary search to find the border.
-** If there is no array part, or its last element is non empty, the
-** border may be in the hash part.
+** Find the border using hash lookups.
 */
 lua_Unsigned luaH_getn (lua_State *L, Table *t) {
-  unsigned asize = t->asize;
-  if (asize > 0) {  /* is there an array part? */
-    const unsigned maxvicinity = 4;
-    unsigned limit = *lenhint(t);  /* start with the hint */
-    if (limit == 0)
-      limit = 1;  /* make limit a valid index in the array */
-    if (arraykeyisempty(t, limit)) {  /* t[limit] empty? */
-      /* there must be a border before 'limit' */
-      unsigned i;
-      /* look for a border in the vicinity of the hint */
-      for (i = 0; i < maxvicinity && limit > 1; i++) {
-        limit--;
-        if (!arraykeyisempty(t, limit))
-          return newhint(t, limit);  /* 'limit' is a border */
-      }
-      /* t[limit] still empty; search for a border in [0, limit) */
-      return newhint(t, binsearch(t, 0, limit));
-    }
-    else {  /* 'limit' is present in table; look for a border after it */
-      unsigned i;
-      /* look for a border in the vicinity of the hint */
-      for (i = 0; i < maxvicinity && limit < asize; i++) {
-        limit++;
-        if (arraykeyisempty(t, limit))
-          return newhint(t, limit - 1);  /* 'limit - 1' is a border */
-      }
-      if (arraykeyisempty(t, asize)) {  /* last element empty? */
-        /* t[limit] not empty; search for a border in [limit, asize) */
-        return newhint(t, binsearch(t, limit, asize));
-      }
-    }
-    /* last element non empty; set a hint to speed up finding that again */
-    /* (keys in the hash part cannot be hints) */
-    *lenhint(t) = asize;
-  }
-  /* no array part or t[asize] is not empty; check the hash part */
-  lua_assert(asize == 0 || !arraykeyisempty(t, asize));
-  if (isdummy(t) || hashkeyisempty(t, asize + 1))
-    return asize;  /* 'asize + 1' is empty */
-  else  /* 'asize + 1' is also non empty */
-    return hash_search(L, t, asize);
+  if (isdummy(t) || hashkeyisempty(t, 1))
+    return 0;
+  return hash_search(L, t);
 }
 
 

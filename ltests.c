@@ -374,6 +374,8 @@ void lua_printvalue (TValue *v) {
       printf("thread: %p", thvalue(v)); break;
     case LUA_VTABLE:
       printf("table: %p", hvalue(v)); break;
+    case LUA_VARRAY:
+      printf("array: %p", avalue(v)); break;
     default:
       lua_assert(0);
   }
@@ -413,16 +415,9 @@ static void checkvalref (global_State *g, GCObject *f, const TValue *t) {
 
 
 static void checktable (global_State *g, Table *h) {
-  unsigned int i;
-  unsigned int asize = h->asize;
   Node *n, *limit = gnode(h, sizenode(h));
   GCObject *hgc = obj2gco(h);
   checkobjrefN(g, hgc, h->metatable);
-  for (i = 0; i < asize; i++) {
-    TValue aux;
-    arr2obj(h, i, &aux);
-    checkvalref(g, hgc, &aux);
-  }
   for (n = gnode(h, 0); n < limit; n++) {
     if (!isempty(gval(n))) {
       TValue k;
@@ -531,6 +526,13 @@ static void checkrefs (global_State *g, GCObject *o) {
       checktable(g, gco2t(o));
       break;
     }
+    case LUA_VARRAY: {
+      Array *a = gco2a(o);
+      lua_Unsigned i;
+      for (i = 0; i < a->len; i++)
+        checkvalref(g, o, &a->values[i]);
+      break;
+    }
     case LUA_VTHREAD: {
       check_stack(g, gco2th(o));
       break;
@@ -603,6 +605,7 @@ static l_mem checkgraylist (global_State *g, GCObject *o) {
     total++;
     switch (o->tt) {
       case LUA_VTABLE: o = gco2t(o)->gclist; break;
+      case LUA_VARRAY: o = gco2a(o)->gclist; break;
       case LUA_VLCL: o = gco2lcl(o)->gclist; break;
       case LUA_VCCL: o = gco2ccl(o)->gclist; break;
       case LUA_VTHREAD: o = gco2th(o)->gclist; break;
@@ -1157,26 +1160,15 @@ static int reallocstack (lua_State *L) {
 static int table_query (lua_State *L) {
   const Table *t;
   int i = cast_int(luaL_optinteger(L, 2, -1));
-  unsigned int asize;
   luaL_checktype(L, 1, LUA_TTABLE);
   t = hvalue(obj_at(L, 1));
-  asize = t->asize;
   if (i == -1) {
-    lua_pushinteger(L, cast_Integer(asize));
+    lua_pushinteger(L, 0);
     lua_pushinteger(L, cast_Integer(allocsizenode(t)));
-    lua_pushinteger(L, cast_Integer(asize > 0 ? *lenhint(t) : 0));
+    lua_pushinteger(L, 0);
     return 3;
   }
-  else if (cast_uint(i) < asize) {
-    lua_pushinteger(L, i);
-    if (!tagisempty(*getArrTag(t, i)))
-      arr2obj(t, cast_uint(i), s2v(L->top.p));
-    else
-      setnilvalue2s(L->top.p);
-    api_incr_top(L);
-    lua_pushnil(L);
-  }
-  else if (cast_uint(i -= cast_int(asize)) < sizenode(t)) {
+  else if (cast_uint(i) < sizenode(t)) {
     TValue k;
     getnodekey(L, &k, gnode(t, i));
     if (!isempty(gval(gnode(t, i))) ||

@@ -193,7 +193,7 @@ static void init_registry (lua_State *L, global_State *g) {
   TValue aux;
   Table *registry = luaH_new(L);
   sethvalue(L, &g->l_registry, registry);
-  luaH_resize(L, registry, LUA_RIDX_LAST, 0);
+  luaH_resize(L, registry, LUA_RIDX_LAST);
   /* registry[1] = false */
   setbfvalue(&aux);
   luaH_setint(L, registry, 1, &aux);

@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "lua.h"
+#include "larray.h"
 
 #include "lapi.h"
 #include "ldebug.h"
@@ -442,6 +443,7 @@ LUA_API lua_Unsigned lua_rawlen (lua_State *L, int idx) {
     case LUA_VSHRSTR: return cast(lua_Unsigned, tsvalue(o)->shrlen);
     case LUA_VLNGSTR: return cast(lua_Unsigned, tsvalue(o)->u.lnglen);
     case LUA_VUSERDATA: return cast(lua_Unsigned, uvalue(o)->len);
+    case LUA_VARRAY: return avalue(o)->len;
     case LUA_VTABLE: {
       lua_Unsigned res;
       lua_lock(L);
@@ -760,23 +762,32 @@ l_sinline Table *gettable (lua_State *L, int idx) {
 
 
 LUA_API int lua_rawget (lua_State *L, int idx) {
-  Table *t;
+  TValue *t;
   lu_byte tag;
   lua_lock(L);
   api_checkpop(L, 1);
-  t = gettable(L, idx);
-  tag = luaH_get(t, s2v(L->top.p - 1), s2v(L->top.p - 1));
+  t = index2value(L, idx);
+  api_check(L, ttistable(t) || ttisarray(t), "table or array expected");
+  if (ttistable(t))
+    tag = luaH_get(hvalue(t), s2v(L->top.p - 1), s2v(L->top.p - 1));
+  else
+    tag = luaA_get(avalue(t), s2v(L->top.p - 1), s2v(L->top.p - 1));
   L->top.p--;  /* pop key */
   return finishrawget(L, tag);
 }
 
 
 LUA_API int lua_rawgeti (lua_State *L, int idx, lua_Integer n) {
-  Table *t;
+  TValue *t;
   lu_byte tag;
   lua_lock(L);
-  t = gettable(L, idx);
-  luaH_fastgeti(t, n, s2v(L->top.p), tag);
+  t = index2value(L, idx);
+  api_check(L, ttistable(t) || ttisarray(t), "table or array expected");
+  if (ttistable(t)) {
+    luaH_fastgeti(hvalue(t), n, s2v(L->top.p), tag);
+  }
+  else
+    tag = luaA_geti(avalue(t), n, s2v(L->top.p));
   return finishrawget(L, tag);
 }
 
@@ -797,9 +808,37 @@ LUA_API void lua_createtable (lua_State *L, int narray, int nrec) {
   t = luaH_new(L);
   sethvalue2s(L, L->top.p, t);
   api_incr_top(L);
-  if (narray > 0 || nrec > 0)
-    luaH_resize(L, t, cast_uint(narray), cast_uint(nrec));
+  if (narray > 0 || nrec > 0) {
+    unsigned na = cast_uint((narray > 0) ? narray : 0);
+    unsigned nr = cast_uint((nrec > 0) ? nrec : 0);
+    if (na > UINT_MAX - nr)
+      luaG_runerror(L, "table overflow");
+    luaH_resize(L, t, na + nr);
+  }
   luaC_checkGC(L);
+  lua_unlock(L);
+}
+
+
+LUA_API void lua_createarray (lua_State *L, lua_Unsigned n) {
+  Array *a;
+  lua_lock(L);
+  a = luaA_new(L);
+  setavalue2s(L, L->top.p, a);
+  api_incr_top(L);
+  if (n > 0)
+    luaA_resize(L, a, n);
+  luaC_checkGC(L);
+  lua_unlock(L);
+}
+
+
+LUA_API void lua_arrayresize (lua_State *L, int idx, lua_Unsigned n) {
+  TValue *o;
+  lua_lock(L);
+  o = index2value(L, idx);
+  api_check(L, ttisarray(o), "array expected");
+  luaA_resize(L, avalue(o), n);
   lua_unlock(L);
 }
 
@@ -940,7 +979,21 @@ static void aux_rawset (lua_State *L, int idx, TValue *key, int n) {
 
 
 LUA_API void lua_rawset (lua_State *L, int idx) {
-  aux_rawset(L, idx, s2v(L->top.p - 2), 2);
+  TValue *t;
+  lua_lock(L);
+  api_checkpop(L, 2);
+  t = index2value(L, idx);
+  api_check(L, ttistable(t) || ttisarray(t), "table or array expected");
+  if (ttisarray(t))
+    luaA_set(L, avalue(t), s2v(L->top.p - 2), s2v(L->top.p - 1));
+  else {
+    Table *h = hvalue(t);
+    luaH_set(L, h, s2v(L->top.p - 2), s2v(L->top.p - 1));
+    invalidateTMcache(h);
+    luaC_barrierback(L, obj2gco(h), s2v(L->top.p - 1));
+  }
+  L->top.p -= 2;
+  lua_unlock(L);
 }
 
 
@@ -952,12 +1005,17 @@ LUA_API void lua_rawsetp (lua_State *L, int idx, const void *p) {
 
 
 LUA_API void lua_rawseti (lua_State *L, int idx, lua_Integer n) {
-  Table *t;
+  TValue *t;
   lua_lock(L);
   api_checkpop(L, 1);
-  t = gettable(L, idx);
-  luaH_setint(L, t, n, s2v(L->top.p - 1));
-  luaC_barrierback(L, obj2gco(t), s2v(L->top.p - 1));
+  t = index2value(L, idx);
+  api_check(L, ttistable(t) || ttisarray(t), "table or array expected");
+  if (ttistable(t)) {
+    luaH_setint(L, hvalue(t), n, s2v(L->top.p - 1));
+    luaC_barrierback(L, gcvalue(t), s2v(L->top.p - 1));
+  }
+  else
+    luaA_seti(L, avalue(t), n, s2v(L->top.p - 1));
   L->top.p--;
   lua_unlock(L);
 }
@@ -1273,12 +1331,31 @@ LUA_API int lua_error (lua_State *L) {
 
 
 LUA_API int lua_next (lua_State *L, int idx) {
-  Table *t;
+  TValue *t;
   int more;
   lua_lock(L);
   api_checkpop(L, 1);
-  t = gettable(L, idx);
-  more = luaH_next(L, t, L->top.p - 1);
+  t = index2value(L, idx);
+  api_check(L, ttistable(t) || ttisarray(t), "table or array expected");
+  if (ttistable(t))
+    more = luaH_next(L, hvalue(t), L->top.p - 1);
+  else {
+    Array *a = avalue(t);
+    TValue *key = s2v(L->top.p - 1);
+    lua_Unsigned i;
+    if (ttisnil(key))
+      i = 1;
+    else if (ttisinteger(key) && ivalue(key) > 0 &&
+             l_castS2U(ivalue(key)) <= a->len)
+      i = l_castS2U(ivalue(key)) + 1;
+    else
+      luaG_runerror(L, "invalid key to 'next'");
+    more = (i <= a->len);
+    if (more) {
+      setivalue(key, l_castU2S(i));
+      setobj2s(L, L->top.p, &a->values[i - 1]);
+    }
+  }
   if (more)
     api_incr_top(L);
   else  /* no more elements */
