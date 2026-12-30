@@ -1,3 +1,38 @@
+local literal = [1, 2, 3]
+assert(type(literal) == "array" and #literal == 3 and literal[3] == 3)
+assert(type({1, 2, 3}) == "table")
+assert(type([]) == "array" and #[] == 0)
+local sparse = [1, nil, 3, nil]
+assert(#sparse == 4 and sparse[2] == nil and sparse[4] == nil)
+local nested = [ [1, 2], [3, 4] ]
+assert(#nested == 2 and nested[1][2] == 2 and nested[2][1] == 3)
+
+local function capture(...) return [...] end
+local captured = capture(1, nil, 3, nil)
+assert(#captured == 4 and captured[1] == 1 and
+       captured[2] == nil and captured[3] == 3 and captured[4] == nil)
+assert(#capture() == 0)
+local function prefixed(...) return [0, ...] end
+local pref = prefixed(1, nil, 3, nil)
+assert(#pref == 5 and pref[1] == 0 and pref[5] == nil)
+local function values() return 1, nil, 3, nil end
+local expanded = [values()]
+assert(#expanded == 4 and expanded[1] == 1 and expanded[4] == nil)
+local limited = [values(), 9]
+assert(#limited == 2 and limited[1] == 1 and limited[2] == 9)
+local function noresults() end
+assert(#[noresults()] == 0)
+local fixed = [7, noresults()]
+assert(#fixed == 1 and fixed[1] == 7)
+assert(load("return function() return [...] end") == nil)
+local many = assert(load("return [" .. string.rep("nil,", 120) .. "1]"))()
+assert(#many == 121 and many[1] == nil and many[120] == nil and
+       many[121] == 1)
+local dumped = assert(load(string.dump(function () return [1, nil, 3] end)))()
+assert(type(dumped) == "array" and #dumped == 3 and dumped[2] == nil)
+local emptyargs = array.create(100)
+assert(#capture(array.unpack(emptyargs)) == 100)
+
 local a = array.create(2)
 assert(type(a) == "array" and #a == 2)
 assert(rawlen(a) == 2)

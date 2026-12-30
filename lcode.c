@@ -1887,12 +1887,18 @@ void luaK_settablesize (FuncState *fs, int pc, int ra, int asize, int hsize) {
 }
 
 
+void luaK_setarraysize (FuncState *fs, int pc, int ra, int asize) {
+  luaK_settablesize(fs, pc, ra, asize, 0);
+  SET_OPCODE(fs->f->code[pc], OP_NEWARRAY);
+}
+
+
 /*
 ** Emit a SETLIST instruction.
-** 'base' is register that keeps table;
-** 'nelems' is #table plus those to be stored now;
+** 'base' is register that keeps the table or array;
+** 'nelems' is the number of elements already stored plus those pending;
 ** 'tostore' is number of values (in registers 'base + 1',...) to add to
-** table (or LUA_MULTRET to add up to stack top).
+** object (or LUA_MULTRET to add up to stack top).
 */
 void luaK_setlist (FuncState *fs, int base, int nelems, int tostore) {
   lua_assert(tostore != 0);

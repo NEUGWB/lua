@@ -1450,6 +1450,23 @@ void luaV_execute (lua_State *L, CallInfo *ci) {
         checkGC(L, ra + 1);
         vmbreak;
       }
+      vmcase(OP_NEWARRAY) {
+        StkId ra = RA(i);
+        unsigned n = cast_uint(GETARG_vC(i));
+        Array *a;
+        if (TESTARG_k(i)) {
+          lua_assert(GETARG_Ax(*pc) != 0);
+          n += cast_uint(GETARG_Ax(*pc)) * (MAXARG_vC + 1);
+        }
+        pc++;  /* skip extra argument */
+        L->top.p = ra + 1;  /* correct top in case of emergency GC */
+        a = luaA_new(L);
+        setavalue2s(L, ra, a);
+        if (n != 0)
+          luaA_resize(L, a, n);
+        checkGC(L, ra + 1);
+        vmbreak;
+      }
       vmcase(OP_SELF) {
         StkId ra = RA(i);
         lu_byte tag;
@@ -1927,7 +1944,6 @@ void luaV_execute (lua_State *L, CallInfo *ci) {
         StkId ra = RA(i);
         unsigned n = cast_uint(GETARG_vB(i));
         unsigned last = cast_uint(GETARG_vC(i));
-        Table *h = hvalue(s2v(ra));
         if (n == 0)
           n = cast_uint(L->top.p - ra) - 1;  /* get up to the top */
         else
@@ -1937,11 +1953,23 @@ void luaV_execute (lua_State *L, CallInfo *ci) {
           last += cast_uint(GETARG_Ax(*pc)) * (MAXARG_vC + 1);
           pc++;
         }
-        for (; n > 0; n--) {
-          TValue *val = s2v(ra + n);
-          luaH_setint(L, h, last, val);
-          last--;
-          luaC_barrierback(L, obj2gco(h), val);
+        if (ttisarray(s2v(ra))) {
+          Array *a = avalue(s2v(ra));
+          if (last > a->len)
+            luaA_resize(L, a, last);  /* keep trailing nil slots */
+          for (; n > 0; n--) {
+            luaA_seti(L, a, last, s2v(ra + n));
+            last--;
+          }
+        }
+        else {
+          Table *h = hvalue(s2v(ra));
+          for (; n > 0; n--) {
+            TValue *val = s2v(ra + n);
+            luaH_setint(L, h, last, val);
+            last--;
+            luaC_barrierback(L, obj2gco(h), val);
+          }
         }
         vmbreak;
       }

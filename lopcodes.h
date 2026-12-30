@@ -344,11 +344,12 @@ OP_ERRNNIL,/*	A Bx	raise error if R[A] ~= nil (K[Bx - 1] is global name)*/
 
 OP_VARARGPREP,/* 	(adjust varargs)				*/
 
-OP_EXTRAARG/*	Ax	extra (larger) argument for previous opcode	*/
+OP_EXTRAARG,/*	Ax	extra (larger) argument for previous opcode	*/
+OP_NEWARRAY/*	A vB vC k	R[A] := array of size vC		*/
 } OpCode;
 
 
-#define NUM_OPCODES	((int)(OP_EXTRAARG) + 1)
+#define NUM_OPCODES	((int)(OP_NEWARRAY) + 1)
 
 
 
@@ -376,7 +377,7 @@ OP_EXTRAARG/*	Ax	extra (larger) argument for previous opcode	*/
 
   (*) In OP_RETURN, if (B == 0) then return up to 'top'.
 
-  (*) In OP_LOADKX and OP_NEWTABLE, the next instruction is always
+  (*) In OP_LOADKX, OP_NEWTABLE, and OP_NEWARRAY, the next instruction is always
   OP_EXTRAARG.
 
   (*) In OP_SETLIST, if (B == 0) then real B = 'top'; if k, then
@@ -386,6 +387,9 @@ OP_EXTRAARG/*	Ax	extra (larger) argument for previous opcode	*/
   (*) In OP_NEWTABLE, vB is log2 of the hash size (which is always a
   power of 2) plus 1, or zero for size zero. If not k, the array size
   is vC. Otherwise, the array size is EXTRAARG _ vC.
+
+  (*) In OP_NEWARRAY, vB is unused. The array size uses vC and EXTRAARG
+  as in OP_NEWTABLE.
 
   (*) In OP_ERRNNIL, (Bx == 0) means index of global name doesn't
   fit in Bx. (So, that name is not available for the error message.)

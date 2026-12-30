@@ -914,7 +914,7 @@ static void yindex (LexState *ls, expdesc *v) {
 
 typedef struct ConsControl {
   expdesc v;  /* last list item read */
-  expdesc *t;  /* table descriptor */
+  expdesc *t;  /* constructor descriptor */
   int nh;  /* total number of 'record' elements */
   int na;  /* number of array elements already stored */
   int tostore;  /* number of array elements pending to be stored */
@@ -925,7 +925,7 @@ typedef struct ConsControl {
 /*
 ** Maximum number of elements in a constructor, to control the following:
 ** * counter overflows;
-** * overflows in 'extra' for OP_NEWTABLE and OP_SETLIST;
+** * overflows in 'extra' for OP_NEWTABLE, OP_NEWARRAY, and OP_SETLIST;
 ** * overflows when adding multiple returns in OP_SETLIST.
 */
 #define MAX_CNST	(INT_MAX/2)
@@ -1053,6 +1053,34 @@ static void constructor (LexState *ls, expdesc *t) {
   check_match(ls, /*{*/ '}', '{' /*}*/, line);
   lastlistfield(fs, &cc);
   luaK_settablesize(fs, pc, t->u.info, cc.na, cc.nh);
+}
+
+
+static void arrayconstructor (LexState *ls, expdesc *a) {
+  /* arrayconstructor -> '[' [ exp { ',' exp } [ ',' ] ] ']' */
+  FuncState *fs = ls->fs;
+  int line = ls->linenumber;
+  int pc = luaK_codevABCk(fs, OP_NEWARRAY, 0, 0, 0, 0);
+  ConsControl cc;
+  luaK_code(fs, 0);  /* space for extra arg */
+  cc.na = cc.nh = cc.tostore = 0;
+  cc.t = a;
+  init_exp(a, VNONRELOC, fs->freereg);
+  luaK_reserveregs(fs, 1);
+  init_exp(&cc.v, VVOID, 0);
+  checknext(ls, '[');
+  cc.maxtostore = maxtostore(fs);
+  do {
+    if (ls->t.token == ']') break;
+    if (cc.v.k != VVOID)
+      closelistfield(fs, &cc);
+    listfield(ls, &cc);
+    luaY_checklimit(fs, cc.tostore + cc.na, MAX_CNST,
+                    "items in an array constructor");
+  } while (testnext(ls, ','));
+  check_match(ls, ']', '[', line);
+  lastlistfield(fs, &cc);
+  luaK_setarraysize(fs, pc, a->u.info, cc.na);
 }
 
 /* }====================================================================== */
@@ -1293,6 +1321,10 @@ static void simpleexp (LexState *ls, expdesc *v) {
     }
     case '{' /*}*/: {  /* constructor */
       constructor(ls, v);
+      return;
+    }
+    case '[': {  /* array constructor */
+      arrayconstructor(ls, v);
       return;
     }
     case TK_FUNCTION: {

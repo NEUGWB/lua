@@ -4,6 +4,10 @@ This fork stores every table key in the hash part. It also adds a separate
 `array` value type with contiguous, dynamically sized storage.
 
 ```lua
+local values = [1, nil, 3] -- array of length 3 with a hole at index 2
+local function capture(...) return [...] end
+local args = capture(1, nil, 3, nil) -- length 4, trailing hole retained
+
 local a = array.create(2)    -- length 2, both positions are holes
 a[1] = "first"
 a[4] = "fourth"             -- grows to length 4; a[3] is nil
@@ -21,6 +25,12 @@ length; `array.create(n)` creates `n` holes. Assigning `nil` does not shorten
 the array; use `array.resize(a, n)` to change its length explicitly. `pairs` visits every
 index, including those with `nil` values. `ipairs` stops at the first `nil`
 entry, as it does for tables.
+
+Array literals use brackets: `[]`, `[1, 2, 3]`, and `[1, nil, 3]`.
+The final expression may return multiple values, so `[...]` captures all
+varargs of a vararg function, including trailing `nil` values. Braces still
+create tables. For nested arrays, separate adjacent opening brackets with
+spaces (`[ [1, 2] ]`), because `[[` begins a Lua long string.
 
 The array library also provides `insert`, `remove`, `move`, `concat`, `pack`,
 `unpack`, and `sort` with the same argument order as the corresponding table
