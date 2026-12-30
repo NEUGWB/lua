@@ -1344,16 +1344,16 @@ LUA_API int lua_next (lua_State *L, int idx) {
     TValue *key = s2v(L->top.p - 1);
     lua_Unsigned i;
     if (ttisnil(key))
-      i = 1;
-    else if (ttisinteger(key) && ivalue(key) > 0 &&
-             l_castS2U(ivalue(key)) <= a->len)
+      i = 0;
+    else if (ttisinteger(key) && ivalue(key) >= 0 &&
+             l_castS2U(ivalue(key)) < a->len)
       i = l_castS2U(ivalue(key)) + 1;
     else
       luaG_runerror(L, "invalid key to 'next'");
-    more = (i <= a->len);
+    more = (i < a->len);
     if (more) {
       setivalue(key, l_castU2S(i));
-      setobj2s(L, L->top.p, &a->values[i - 1]);
+      setobj2s(L, L->top.p, &a->values[i]);
     }
   }
   if (more)

@@ -316,14 +316,13 @@ static int ipairsaux (lua_State *L) {
 
 
 /*
-** 'ipairs' function. Returns 'ipairsaux', given "table", 0.
-** (The given "table" may not be a table.)
+** 'ipairs' function. Arrays start at zero; other values start at one.
 */
 static int luaB_ipairs (lua_State *L) {
   luaL_checkany(L, 1);
   lua_pushcfunction(L, ipairsaux);  /* iteration function */
   lua_pushvalue(L, 1);  /* state */
-  lua_pushinteger(L, 0);  /* initial value */
+  lua_pushinteger(L, lua_isarray(L, 1) ? -1 : 0);  /* initial value */
   return 3;
 }
 

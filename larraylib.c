@@ -44,8 +44,7 @@ static int array_resize (lua_State *L) {
 
 static int ainsert (lua_State *L) {
   lua_Integer pos;  /* where to insert new element */
-  lua_Integer e = array_getn(L, 1);
-  e = luaL_intop(+, e, 1);  /* first empty element */
+  lua_Integer e = array_getn(L, 1);  /* first empty element */
   switch (lua_gettop(L)) {
     case 2: {  /* called with only 2 arguments */
       pos = e;  /* insert new element at the end */
@@ -54,8 +53,8 @@ static int ainsert (lua_State *L) {
     case 3: {
       lua_Integer i;
       pos = luaL_checkinteger(L, 2);  /* 2nd argument is the position */
-      /* check whether 'pos' is in [1, e] */
-      luaL_argcheck(L, (lua_Unsigned)pos - 1u < (lua_Unsigned)e, 2,
+      /* check whether 'pos' is in [0, e] */
+      luaL_argcheck(L, pos >= 0 && pos <= e, 2,
                        "position out of bounds");
       for (i = e; i > pos; i--) {  /* move up elements */
         lua_geti(L, 1, i - 1);
@@ -74,16 +73,16 @@ static int ainsert (lua_State *L) {
 
 static int aremove (lua_State *L) {
   lua_Integer size = array_getn(L, 1);
-  lua_Integer pos = luaL_optinteger(L, 2, size);
+  lua_Integer pos = luaL_optinteger(L, 2, size - 1);
   if (size == 0) {
-    luaL_argcheck(L, pos == 0, 2, "position out of bounds");
+    luaL_argcheck(L, pos == -1, 2, "position out of bounds");
     lua_pushnil(L);
     return 1;
   }
-  luaL_argcheck(L, (lua_Unsigned)pos - 1u < (lua_Unsigned)size, 2,
+  luaL_argcheck(L, pos >= 0 && pos < size, 2,
                 "position out of bounds");
   lua_geti(L, 1, pos);  /* result = a[pos] */
-  for ( ; pos < size; pos++) {
+  for ( ; pos < size - 1; pos++) {
     lua_geti(L, 1, pos + 1);
     lua_seti(L, 1, pos);  /* a[pos] = a[pos + 1] */
   }
@@ -105,8 +104,8 @@ static int amove (lua_State *L) {
   luaL_checktype(L, tt, LUA_TARRAY);
   if (e >= f) {  /* otherwise, nothing to move */
     lua_Integer n, i;
-    luaL_argcheck(L, f >= 1, 2, "position out of bounds");
-    luaL_argcheck(L, t >= 1, 4, "position out of bounds");
+    luaL_argcheck(L, f >= 0, 2, "position out of bounds");
+    luaL_argcheck(L, t >= 0, 4, "position out of bounds");
     luaL_argcheck(L, f > 0 || e < LUA_MAXINTEGER + f, 3,
                   "too many elements to move");
     n = e - f + 1;  /* number of elements to move */
@@ -141,10 +140,10 @@ static void array_addfield (lua_State *L, luaL_Buffer *b, lua_Integer i) {
 
 static int aconcat (lua_State *L) {
   luaL_Buffer b;
-  lua_Integer last = array_getn(L, 1);
+  lua_Integer last = array_getn(L, 1) - 1;
   size_t lsep;
   const char *sep = luaL_optlstring(L, 2, "", &lsep);
-  lua_Integer i = luaL_optinteger(L, 3, 1);
+  lua_Integer i = luaL_optinteger(L, 3, 0);
   last = luaL_optinteger(L, 4, last);
   luaL_buffinit(L, &b);
   for (; i < last; i++) {
@@ -170,7 +169,7 @@ static int apack (lua_State *L) {
   lua_createarray(L, cast(lua_Unsigned, n));  /* create result array */
   lua_insert(L, 1);  /* put it at index 1 */
   for (i = n; i >= 1; i--)  /* assign elements */
-    lua_seti(L, 1, i);
+    lua_seti(L, 1, i - 1);
   return 1;  /* return array */
 }
 
@@ -178,8 +177,8 @@ static int apack (lua_State *L) {
 static int aunpack (lua_State *L) {
   lua_Unsigned n;
   lua_Integer len = array_getn(L, 1);
-  lua_Integer i = luaL_optinteger(L, 2, 1);
-  lua_Integer e = luaL_opt(L, luaL_checkinteger, 3, len);
+  lua_Integer i = luaL_optinteger(L, 2, 0);
+  lua_Integer e = luaL_opt(L, luaL_checkinteger, 3, len - 1);
   if (i > e) return 0;  /* empty range */
   n = l_castS2U(e) - l_castS2U(i);  /* number of elements minus 1 */
   if (l_unlikely(n >= (unsigned int)INT_MAX  ||
@@ -359,7 +358,7 @@ static void array_auxsort (lua_State *L, IdxT lo, IdxT up, unsigned rnd) {
       n = up - p;  /* size of smaller interval */
       up = p - 1;  /* tail call for [lo .. p - 1]  (lower interval) */
     }
-    if ((up - lo) / 128 > n) /* partition too imbalanced? */
+    if (lo < up && (up - lo) / 128 > n) /* partition too imbalanced? */
       rnd = a_randomizePivot(L);  /* try a new randomization */
   }  /* tail call array_auxsort(L, lo, up, rnd) */
 }
@@ -372,7 +371,7 @@ static int asort (lua_State *L) {
     if (!lua_isnoneornil(L, 2))  /* is there a 2nd argument? */
       luaL_checktype(L, 2, LUA_TFUNCTION);  /* must be a function */
     lua_settop(L, 2);  /* make sure there are two arguments */
-    array_auxsort(L, 1, (IdxT)n, 0);
+    array_auxsort(L, 0, (IdxT)n - 1, 0);
   }
   return 0;
 }

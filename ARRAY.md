@@ -4,21 +4,22 @@ This fork stores every table key in the hash part. It also adds a separate
 `array` value type with contiguous, dynamically sized storage.
 
 ```lua
-local values = [1, nil, 3] -- array of length 3 with a hole at index 2
+local values = [1, nil, 3] -- array of length 3 with a hole at index 1
 local function capture(...) return [...] end
 local args = capture(1, nil, 3, nil) -- length 4, trailing hole retained
 
 local a = array.create(2)    -- length 2, both positions are holes
-a[1] = "first"
-a[4] = "fourth"             -- grows to length 4; a[3] is nil
-print(type(a), #a, a[4])    -- array  4  fourth
+a[0] = "first"
+a[3] = "fourth"            -- grows to length 4; a[2] is nil
+print(type(a), #a, a[3])    -- array  4  fourth
 array.resize(a, 1)          -- truncates to length 1
 
-array.insert(a, 1, "new")  -- shifts elements and grows the array
-array.remove(a, 1)         -- shifts elements and shrinks the array
+array.insert(a, 0, "new")  -- shifts elements and grows the array
+array.remove(a, 0)         -- shifts elements and shrinks the array
 ```
 
-Array indices start at 1. Writes require a positive integer, including a
+Array indices start at 0, so a length-`n` array has indices `0` through
+`n - 1`. Writes require a non-negative integer, including a
 floating point value exactly equal to an integer. Reading an absent index
 returns `nil`. An array can contain holes (`nil`) at any position within its
 length; `array.create(n)` creates `n` holes. Assigning `nil` does not shorten
@@ -34,7 +35,7 @@ spaces (`[ [1, 2] ]`), because `[[` begins a Lua long string.
 
 The array library also provides `insert`, `remove`, `move`, `concat`, `pack`,
 `unpack`, and `sort` with the same argument order as the corresponding table
-functions. `array.pack(...)` uses the array length to retain trailing `nil`
+functions, but positions are zero-based. `array.pack(...)` uses the array length to retain trailing `nil`
 values. `array.remove` changes the length even when the removed element is
 `nil`. These functions require arrays. The `table` library now exposes only
 `table.create`.

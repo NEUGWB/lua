@@ -1958,7 +1958,7 @@ void luaV_execute (lua_State *L, CallInfo *ci) {
           if (last > a->len)
             luaA_resize(L, a, last);  /* keep trailing nil slots */
           for (; n > 0; n--) {
-            luaA_seti(L, a, last, s2v(ra + n));
+            luaA_seti(L, a, last - 1, s2v(ra + n));
             last--;
           }
         }
