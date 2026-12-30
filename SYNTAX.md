@@ -33,3 +33,15 @@ functions. Parentheses and braces in the forms above cannot be omitted.
 `continue` starts the next iteration of the nearest loop; `break` exits it.
 Each `repeat` iteration gets a fresh scope for locals declared in the body.
 The old `end` and `then` keywords, like `until`, are now ordinary names.
+
+Arithmetic and bitwise compound assignments are supported for variables and
+indexed fields:
+
+| Arithmetic | Bitwise |
+| --- | --- |
+| `+=` `-=` `*=` `/=` `//=` `%=` `**=` | `&=` `|=` `^=` `<<=` `>>=` |
+
+For example, `count += 1`, `obj.total *= 2`, and `values[index()] <<= 1`.
+The left-hand table and key are evaluated once, and the old value is read
+before evaluating the right-hand expression. Compound assignment accepts one
+target and one expression. Comparison operators have no assignment forms.

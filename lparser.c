@@ -1378,6 +1378,25 @@ static BinOpr getbinopr (int op) {
 }
 
 
+static BinOpr getassignopr (int op) {
+  switch (op) {
+    case TK_ADDASSIGN: return OPR_ADD;
+    case TK_SUBASSIGN: return OPR_SUB;
+    case TK_MULASSIGN: return OPR_MUL;
+    case TK_MODASSIGN: return OPR_MOD;
+    case TK_POWASSIGN: return OPR_POW;
+    case TK_DIVASSIGN: return OPR_DIV;
+    case TK_IDIVASSIGN: return OPR_IDIV;
+    case TK_BANDASSIGN: return OPR_BAND;
+    case TK_BORASSIGN: return OPR_BOR;
+    case TK_BXORASSIGN: return OPR_BXOR;
+    case TK_SHLASSIGN: return OPR_SHL;
+    case TK_SHRASSIGN: return OPR_SHR;
+    default: return OPR_NOBINOPR;
+  }
+}
+
+
 /*
 ** Priority table for binary operators.
 */
@@ -2040,6 +2059,48 @@ static void funcstat (LexState *ls, int line) {
 }
 
 
+/* Keep the table and key selected by a compound assignment across its rhs. */
+static void savecompoundvar (FuncState *fs, expdesc *var) {
+  int reg;
+  if (!vkisindexed(var->k))
+    return;
+  reg = fs->freereg;
+  if (var->k == VINDEXUP) {
+    luaK_codeABC(fs, OP_GETUPVAL, reg, var->u.ind.t, 0);
+    var->k = VINDEXSTR;
+  }
+  else
+    luaK_codeABC(fs, OP_MOVE, reg, var->u.ind.t, 0);
+  luaK_reserveregs(fs, 1);
+  var->u.ind.t = cast_byte(reg);
+  if (var->k == VINDEXED) {
+    reg = fs->freereg;
+    luaK_codeABC(fs, OP_MOVE, reg, var->u.ind.idx, 0);
+    luaK_reserveregs(fs, 1);
+    var->u.ind.idx = cast_short(reg);
+  }
+}
+
+
+/* Read a target while keeping its table and key for the later store. */
+static void loadcompoundvar (FuncState *fs, expdesc *e) {
+  OpCode op;
+  switch (e->k) {
+    case VINDEXUP: op = OP_GETTABUP; break;
+    case VINDEXI: op = OP_GETI; break;
+    case VINDEXSTR: op = OP_GETFIELD; break;
+    case VINDEXED: op = OP_GETTABLE; break;
+    case VVARGIND: op = OP_GETVARG; break;
+    default: {
+      luaK_dischargevars(fs, e);
+      return;
+    }
+  }
+  e->u.info = luaK_codeABC(fs, op, 0, e->u.ind.t, e->u.ind.idx);
+  e->k = VRELOC;
+}
+
+
 static void exprstat (LexState *ls) {
   /* stat -> func | assignment */
   FuncState *fs = ls->fs;
@@ -2048,6 +2109,23 @@ static void exprstat (LexState *ls) {
   if (ls->t.token == '=' || ls->t.token == ',') { /* stat -> assignment ? */
     v.prev = NULL;
     restassign(ls, &v, 1);
+  }
+  else if (getassignopr(ls->t.token) != OPR_NOBINOPR) {
+    BinOpr op = getassignopr(ls->t.token);
+    expdesc value;
+    expdesc rhs;
+    int line = ls->linenumber;
+    check_condition(ls, vkisvar(v.v.k), "syntax error");
+    check_readonly(ls, &v.v);
+    savecompoundvar(fs, &v.v);
+    value = v.v;  /* target may now use saved table and key registers */
+    loadcompoundvar(fs, &value);  /* retain table and key for the store */
+    luaK_exp2nextreg(fs, &value);  /* capture old value before rhs */
+    luaX_next(ls);
+    luaK_infix(fs, op, &value);
+    expr(ls, &rhs);
+    luaK_posfix(fs, op, &value, &rhs, line);
+    luaK_storevar(fs, &v.v, &value);
   }
   else {  /* stat -> func */
     Instruction *inst;
