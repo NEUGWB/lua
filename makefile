@@ -94,7 +94,7 @@ RM= rm -f
 
 LIBS = -lm
 
-CORE_T=	liblua.a
+CORE_T=	libluma.a
 CORE_O=	lapi.o larray.o lcode.o lctype.o ldebug.o ldo.o ldump.o lfunc.o lgc.o llex.o \
 	lmem.o lobject.o lopcodes.o lparser.o lstate.o lstring.o ltable.o \
 	ltm.o lundump.o lvm.o lzio.o ltests.o
@@ -102,7 +102,7 @@ AUX_O=	lauxlib.o
 LIB_O=	larraylib.o lbaselib.o ldblib.o liolib.o lmathlib.o loslib.o ltablib.o lstrlib.o \
 	lutf8lib.o loadlib.o lcorolib.o linit.o
 
-LUA_T=	lua
+LUA_T=	luma
 LUA_O=	lua.o
 
 

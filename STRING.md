@@ -1,4 +1,4 @@
-# Zero-based string positions
+# Luma zero-based string positions
 
 String and UTF-8 library positions now start at 0. Negative positions still
 count backward from the end (`-1` is the final byte). This affects position
@@ -10,7 +10,7 @@ end positions; for an empty match at the beginning it returns `0, -1`.
 
 For example:
 
-```lua
+```luma
 assert(string.byte("abc", 0) == 97)
 assert(string.sub("abc", 0, 1) == "ab")
 assert(string.find("abc", "b") == 1)

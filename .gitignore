@@ -8,7 +8,11 @@ manual/manual.html
 
 testes/time.txt
 testes/time-debug.txt
+testes_new/time.txt
+testes_new/time-debug.txt
 
 testes/libs/all
 temp
 lua
+luma
+luma.exe

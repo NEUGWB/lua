@@ -1,17 +1,17 @@
 /*
 ** Lua core, libraries, and interpreter in a single file.
-** Compiling just this file generates a complete Lua stand-alone
+** Compiling just this file generates a complete Luma stand-alone
 ** program:
 **
-** $ gcc -O2 -std=c99 -o lua onelua.c -lm
+** $ gcc -O2 -std=c99 -o luma onelua.c -lm
 **
 ** or (for C89)
 **
-** $ gcc -O2 -std=c89 -DLUA_USE_C89 -o lua onelua.c -lm
+** $ gcc -O2 -std=c89 -DLUA_USE_C89 -o luma onelua.c -lm
 **
 ** or (for Linux)
 **
-** gcc -O2 -o lua -DLUA_USE_LINUX -Wl,-E onelua.c -lm -ldl
+** gcc -O2 -o luma -DLUA_USE_LINUX -Wl,-E onelua.c -lm -ldl
 **
 */
 

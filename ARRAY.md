@@ -1,11 +1,11 @@
-# Array type
+# Luma array type
 
-This fork stores every table key in the hash part. It also adds a separate
+Luma stores every table key in the hash part. It also adds a separate
 `array` value type with contiguous, dynamically sized storage.
 
-```lua
+```luma
 local values = [1, null, 3] -- array of length 3 with a hole at index 1
-local function capture(...) { return [...] }
+local fun capture(...) { return [...] }
 local args = capture(1, null, 3, null) -- length 4, trailing hole retained
 
 local a = array.create(2)    -- length 2, both positions are holes
@@ -35,7 +35,7 @@ containing an array. Long strings use triple single or double quotes.
 
 For example:
 
-```lua
+```luma
 local a = '''raw \n text'''
 local b = """multi
 line"""
@@ -132,5 +132,5 @@ Lua errors for invalid positions or types, so call them within a protected Lua
 call when input may be invalid.
 
 The single-file build supports ANSI C with `-std=c89 -DLUA_USE_C89`.
-Run `testes/array.lua` with the resulting interpreter for a focused check.
+Run `testes_new/array.luma` with the resulting interpreter for a focused check.
 `testes/array_c.c` exercises the C operations using an ANSI C build.

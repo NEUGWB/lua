@@ -1,6 +1,6 @@
-# Source syntax
+# Luma source syntax
 
-This fork changes four source spellings:
+Among other changes, Luma changes four Lua source spellings:
 
 | Meaning | Syntax |
 | --- | --- |
@@ -12,6 +12,9 @@ This fork changes four source spellings:
 `**` remains right associative and has Lua's original exponentiation
 precedence. `^` has the original bitwise exclusive-or precedence. Unary `~`
 still means bitwise not. The old `~=` spelling is no longer accepted.
+Logical `and`, `or`, and `not` also accept `&&`, `||`, and `!` respectively.
+Both spellings keep Lua's precedence, short-circuiting, and operand-returning
+semantics; `!` always returns a boolean.
 
 These are source-level changes. The C API and runtime type name for the empty
 value remain `LUA_TNIL` and `"nil"`. The word `nil` is now an ordinary name.

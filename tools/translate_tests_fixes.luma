@@ -2,6 +2,8 @@
 -- Literal rules are ordered; positional rules check their original context.
 return {
   ["all.lua"] = [
+    ["l", "#!../lua", "#!../luma"],
+    ["l", "local version = \"Lua 5.5\"", "local version = \"Luma 0.1\""],
     ["l", "local msgs = {}", "local msgs = []"],
     ["l", "msgs[#msgs+1] = string.sub(m, 3, -3)", "msgs[#msgs] = string.sub(m, 2, -3)"],
     ["l", "T,print,string.format,io.write,assert,type,table.unpack,math.floor", "T,print,string.format,io.write,assert,type,array.unpack,math.floor"],

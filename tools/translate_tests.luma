@@ -1,5 +1,5 @@
 -- Translate the original tests without changing testes/*.lua.
--- Run with this fork's Lua: lua tools/translate_tests.lua
+-- Run with Luma: luma tools/translate_tests.luma
 
 local fun slice(s, first, last) {
   if (last <= first) { return "" }
@@ -216,6 +216,20 @@ local fun renameName(src, oldName, newName) {
   return src
 }
 
+local fun replaceInStrings(src, old, new) {
+  local tokens = tokenize(src)
+  for (i = #tokens - 1, 0, -1) {
+    local t = tokens[i]
+    if (t.kind == "string" or t.kind == "long") {
+      local renamed = string.gsub(t.text, old, new)
+      if (renamed != t.text) {
+        src = slice(src, 0, t.start) .. renamed .. slice(src, t.finish, #src)
+      }
+    }
+  }
+  return src
+}
+
 local fun readFile(path) {
   local f = assert(io.open(path, "rb"))
   local contents = assert(f:read("*a"))
@@ -318,7 +332,7 @@ else {
   os.execute('mkdir -p "' .. outputDir .. '"')
 }
 
-local fixes = assert(loadfile(toolDir .. "translate_tests_fixes.lua"))()
+local fixes = assert(loadfile(toolDir .. "translate_tests_fixes.luma"))()
 local modern = { ["array.lua"] = true, ["blocks.lua"] = true,
   ["compound.lua"] = true, ["continue.lua"] = true,
   ["legacy_syntax.lua"] = true, ["longstrings.lua"] = true,
@@ -335,13 +349,21 @@ while (true) {
   if (name == "nextvar.lua") {
     local first = assert(string.find(output, "local fun printTable (t) {", 0, true))
     local last = assert(string.find(output, "-- test size operation on tables with nils", first, true))
-    output = slice(output, 0, first) .. readFile(toolDir .. "nextvar_hash.lua") .. slice(output, last, #output)
+    output = slice(output, 0, first) .. readFile(toolDir .. "nextvar_hash.luma") .. slice(output, last, #output)
     first = assert(string.find(output, "local fun test (a) {\r\n  assert(not pcall(table.insert", 0, true))
     last = assert(string.find(output, "\r\nprint('+')\r\n\r\na = {}", first, true))
-    output = slice(output, 0, first) .. readFile(toolDir .. "nextvar_array.lua") .. slice(output, last, #output)
+    output = slice(output, 0, first) .. readFile(toolDir .. "nextvar_array.luma") .. slice(output, last, #output)
   }
   output = applyFixes(output, fixes[name], name)
-  if (name == "sort.lua") { output = readFile(toolDir .. "sort_array.lua") }
-  writeFile(outputDir .. name, output)
+  if (name == "sort.lua") { output = readFile(toolDir .. "sort_array.luma") }
+  output = replaceInStrings(output, "%.lua", ".luma")
+  if (name == "main.lua") {
+    output = replaceInStrings(output, "LUA_", "LUMA_")
+    output = replaceInStrings(output, "LUMA_USE_READLINE", "LUA_USE_READLINE")
+    output = replaceInStrings(output, "_5_5", "_0_1")
+    output = replaceInStrings(output, "lua", "luma")
+    output = replaceInStrings(output, "Lua warning", "Luma warning")
+  }
+  writeFile(outputDir .. string.gsub(name, "%.lua$", ".luma"), output)
 }
 assert(pipe:close())

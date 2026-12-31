@@ -142,7 +142,7 @@ static void warnf (void *ud, const char *msg, int tocont) {
       }  /* FALLTHROUGH */
       case 1: {  /* allow */
         if (onoff)
-          fprintf(stderr, "Lua warning: %s\n", buff);  /* print warning */
+          fprintf(stderr, "Luma warning: %s\n", buff);  /* print warning */
         break;
       }
       case 2: {  /* store */

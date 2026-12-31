@@ -374,7 +374,7 @@ fun f(a,b) {
   assert(debug.setlocal(2, 5, "manga") == "B")
   x = debug.getinfo(2)
   assert(x.func == g and x.what == "Lua" and x.name == 'g' and
-         x.nups == 2 and string.find(x.source, "^@.*db%.lua$"))
+         x.nups == 2 and string.find(x.source, "^@.*db%.luma$"))
   glob = glob+1
   assert(debug.getinfo(1, "l").currentline == L+1)
   assert(debug.getinfo(1, "l").currentline == L+2)
@@ -781,10 +781,10 @@ local fun f (n) {
 
 local co = coroutine.create(f)
 coroutine.resume(co, 3)
-checktraceback(co, {"yield", "db.lua", "db.lua", "db.lua", "db.lua"})
-checktraceback(co, {"db.lua", "db.lua", "db.lua", "db.lua"}, 1)
-checktraceback(co, {"db.lua", "db.lua", "db.lua"}, 2)
-checktraceback(co, {"db.lua"}, 4)
+checktraceback(co, {"yield", "db.luma", "db.luma", "db.luma", "db.luma"})
+checktraceback(co, {"db.luma", "db.luma", "db.luma", "db.luma"}, 1)
+checktraceback(co, {"db.luma", "db.luma", "db.luma"}, 2)
+checktraceback(co, {"db.luma"}, 4)
 checktraceback(co, {}, 40)
 
 

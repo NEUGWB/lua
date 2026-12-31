@@ -215,41 +215,43 @@
 */
 
 #define LUA_VDIR	LUA_VERSION_MAJOR "." LUA_VERSION_MINOR
+#define LUMA_VDIR	"0.1"
+#define LUMA_VERSUFFIX	"_0_1"
 #if defined(_WIN32)	/* { */
 /*
 ** In Windows, any exclamation mark ('!') in the path is replaced by the
 ** path of the directory of the executable file of the current process.
 */
-#define LUA_LDIR	"!\\lua\\"
+#define LUA_LDIR	"!\\luma\\"
 #define LUA_CDIR	"!\\"
-#define LUA_SHRDIR	"!\\..\\share\\lua\\" LUA_VDIR "\\"
+#define LUA_SHRDIR	"!\\..\\share\\luma\\" LUMA_VDIR "\\"
 
 #if !defined(LUA_PATH_DEFAULT)
 #define LUA_PATH_DEFAULT  \
-		LUA_LDIR "?.lua;"  LUA_LDIR "?\\init.lua;" \
-		LUA_CDIR "?.lua;"  LUA_CDIR "?\\init.lua;" \
-		LUA_SHRDIR "?.lua;"  LUA_SHRDIR "?\\init.lua;" \
-		".\\?.lua;" ".\\?\\init.lua"
+		LUA_LDIR "?.luma;"  LUA_LDIR "?\\init.luma;" \
+		LUA_CDIR "?.luma;"  LUA_CDIR "?\\init.luma;" \
+		LUA_SHRDIR "?.luma;"  LUA_SHRDIR "?\\init.luma;" \
+		".\\?.luma;" ".\\?\\init.luma"
 #endif
 
 #if !defined(LUA_CPATH_DEFAULT)
 #define LUA_CPATH_DEFAULT \
 		LUA_CDIR "?.dll;" \
-		LUA_CDIR "..\\lib\\lua\\"  LUA_VDIR "\\?.dll;" \
+		LUA_CDIR "..\\lib\\luma\\"  LUMA_VDIR "\\?.dll;" \
 		LUA_CDIR "loadall.dll;" ".\\?.dll"
 #endif
 
 #else			/* }{ */
 
 #define LUA_ROOT	"/usr/local/"
-#define LUA_LDIR	LUA_ROOT "share/lua/" LUA_VDIR "/"
-#define LUA_CDIR	LUA_ROOT "lib/lua/" LUA_VDIR "/"
+#define LUA_LDIR	LUA_ROOT "share/luma/" LUMA_VDIR "/"
+#define LUA_CDIR	LUA_ROOT "lib/luma/" LUMA_VDIR "/"
 
 #if !defined(LUA_PATH_DEFAULT)
 #define LUA_PATH_DEFAULT  \
-		LUA_LDIR "?.lua;"  LUA_LDIR "?/init.lua;" \
-		LUA_CDIR "?.lua;"  LUA_CDIR "?/init.lua;" \
-		"./?.lua;" "./?/init.lua"
+		LUA_LDIR "?.luma;"  LUA_LDIR "?/init.luma;" \
+		LUA_CDIR "?.luma;"  LUA_CDIR "?/init.luma;" \
+		"./?.luma;" "./?/init.luma"
 #endif
 
 #if !defined(LUA_CPATH_DEFAULT)

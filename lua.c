@@ -23,20 +23,20 @@
 
 
 #if !defined(LUA_PROGNAME)
-#define LUA_PROGNAME		"lua"
+#define LUA_PROGNAME		"luma"
 #endif
 
 #if !defined(LUA_INIT_VAR)
-#define LUA_INIT_VAR		"LUA_INIT"
+#define LUA_INIT_VAR		"LUMA_INIT"
 #endif
 
 /* Name of the environment variable with the name of the readline library */
 #if !defined(LUA_RLLIB_VAR)
-#define LUA_RLLIB_VAR		"LUA_READLINELIB"
+#define LUA_RLLIB_VAR		"LUMA_READLINELIB"
 #endif
 
 
-#define LUA_INITVARVERSION	LUA_INIT_VAR LUA_VERSUFFIX
+#define LUA_INITVARVERSION	LUA_INIT_VAR LUMA_VERSUFFIX
 
 
 static lua_State *globalL = NULL;
@@ -173,6 +173,8 @@ static int docall (lua_State *L, int narg, int nres) {
 
 
 static void print_version (void) {
+  const char *banner = "Luma 0.1 (based on " LUA_RELEASE ")\n";
+  lua_writestring(banner, strlen(banner));
   lua_writestring(LUA_COPYRIGHT, strlen(LUA_COPYRIGHT));
   lua_writeline();
 }
@@ -522,7 +524,7 @@ static void lua_initreadline (lua_State *L) {
   if (lib != NULL) {
     const char **name = cast(const char**, dlsym(lib, "rl_readline_name"));
     if (name != NULL)
-      *name = "lua";
+      *name = "luma";
     l_readline = cast(l_readlineT, cast_func(dlsym(lib, "readline")));
     l_addhist = cast(l_addhistT, cast_func(dlsym(lib, "add_history")));
     if (l_readline != NULL)  /* could load readline function? */
