@@ -16,6 +16,8 @@ array.resize(a, 1)          -- truncates to length 1
 
 array.insert(a, 0, "new")  -- shifts elements and grows the array
 array.remove(a, 0)         -- shifts elements and shrinks the array
+a:insert(0, "new")        -- method syntax works too
+a:sort()                  -- same as array.sort(a)
 ```
 
 Array indices start at 0, so a length-`n` array has indices `0` through
@@ -52,6 +54,12 @@ functions, but positions are zero-based. `array.pack(...)` uses the array length
 values. `array.remove` changes the length even when the removed element is
 `null`. These functions require arrays. The `table` library now exposes only
 `table.create`.
+
+As with string methods, an array type metatable has `__index = array`, so
+`a:sort()`, `a:insert(value)`, and the other array operations can be called
+as methods. `array.create` and `array.pack` remain constructors and are best
+called on the library. Numeric reads, including holes and out-of-range
+indices, still return `null`; method lookup does not create array fields.
 
 ## C API
 

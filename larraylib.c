@@ -441,7 +441,21 @@ static const luaL_Reg arraylib[] = {
 };
 
 
+static void createarraymetatable (lua_State *L) {
+  /* metatable for all arrays, with methods in the array library */
+  lua_newtable(L);
+  lua_createarray(L, 0);  /* dummy array */
+  lua_pushvalue(L, -2);
+  lua_setmetatable(L, -2);
+  lua_pop(L, 1);  /* pop dummy array */
+  lua_pushvalue(L, -2);  /* get array library */
+  lua_setfield(L, -2, "__index");
+  lua_pop(L, 1);  /* pop metatable */
+}
+
+
 LUAMOD_API int luaopen_array (lua_State *L) {
   luaL_newlib(L, arraylib);
+  createarraymetatable(L);
   return 1;
 }

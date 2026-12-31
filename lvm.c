@@ -296,11 +296,18 @@ lu_byte luaV_finishget (lua_State *L, const TValue *t, TValue *key,
   for (loop = 0; loop < MAXTAGLOOP; loop++) {
     if (ttisarray(t)) {
       tag = luaA_get(avalue(t), key, s2v(val));
-      if (tagisempty(tag))
+      if (!ttisstring(key)) {  /* only string keys can name methods */
+        if (tagisempty(tag))
+          setnilvalue2s(val);
+        return tag;
+      }
+      tm = luaT_gettmbyobj(L, t, TM_INDEX);
+      if (notm(tm)) {  /* array library not loaded? */
         setnilvalue2s(val);
-      return tag;
+        return LUA_VNIL;
+      }
     }
-    if (tag == LUA_VNOTABLE) {  /* 't' is not a table? */
+    else if (tag == LUA_VNOTABLE) {  /* 't' is not a table? */
       lua_assert(!ttistable(t));
       tm = luaT_gettmbyobj(L, t, TM_INDEX);
       if (l_unlikely(notm(tm)))
