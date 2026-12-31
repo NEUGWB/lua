@@ -1,0 +1,37 @@
+{
+  "name": "luma-language",
+  "displayName": "Luma Language",
+  "description": "Syntax highlighting and editor configuration for Luma source files",
+  "version": "0.1.0",
+  "publisher": "neugwb",
+  "license": "MIT",
+  "files": [
+    "language-configuration.json",
+    "syntaxes/luma.tmLanguage.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "luma",
+        "aliases": ["Luma", "luma"],
+        "extensions": [".luma"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "luma",
+        "scopeName": "source.luma",
+        "path": "./syntaxes/luma.tmLanguage.json"
+      }
+    ]
+  }
+}

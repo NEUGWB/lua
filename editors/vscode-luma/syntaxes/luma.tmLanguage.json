@@ -1,0 +1,157 @@
+{
+  "name": "Luma",
+  "scopeName": "source.luma",
+  "fileTypes": ["luma"],
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#numbers" },
+    { "include": "#declarations" },
+    { "include": "#keywords" },
+    { "include": "#functions" },
+    { "include": "#operators" },
+    { "include": "#punctuation" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.block.luma",
+          "begin": "--\"\"\"",
+          "end": "\"\"\""
+        },
+        {
+          "name": "comment.block.luma",
+          "begin": "--'''",
+          "end": "'''"
+        },
+        {
+          "name": "comment.block.luma",
+          "begin": "--\\[(=*)\\[",
+          "end": "\\]\\1\\]"
+        },
+        {
+          "name": "comment.line.double-dash.luma",
+          "match": "--.*$"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.triple.double.luma",
+          "begin": "\"\"\"",
+          "end": "\"\"\""
+        },
+        {
+          "name": "string.quoted.triple.single.luma",
+          "begin": "'''",
+          "end": "'''"
+        },
+        {
+          "name": "string.quoted.double.luma",
+          "begin": "\"",
+          "end": "\"|(?=$)",
+          "patterns": [{ "include": "#escapes" }]
+        },
+        {
+          "name": "string.quoted.single.luma",
+          "begin": "'",
+          "end": "'|(?=$)",
+          "patterns": [{ "include": "#escapes" }]
+        }
+      ]
+    },
+    "escapes": {
+      "patterns": [
+        {
+          "name": "constant.character.escape.luma",
+          "match": "\\\\(?:x[0-9A-Fa-f]{2}|u\\{[0-9A-Fa-f]+\\}|[0-9]{1,3}|.)"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.luma",
+          "match": "(?<![\\w.])(?:0[xX](?:[0-9A-Fa-f]+(?:\\.(?!\\.)[0-9A-Fa-f]*)?|\\.[0-9A-Fa-f]+)(?:[pP][+-]?[0-9]+)?|(?:[0-9]+(?:\\.(?!\\.)[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?)(?![\\w])"
+        }
+      ]
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "\\b(fun)(\\s+)([A-Za-z_][A-Za-z_0-9]*(?:[.:][A-Za-z_][A-Za-z_0-9]*)*)",
+          "captures": {
+            "1": { "name": "storage.type.function.luma" },
+            "3": { "name": "entity.name.function.luma" }
+          }
+        }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        {
+          "name": "entity.name.label.luma",
+          "match": "::[A-Za-z_][A-Za-z_0-9]*::"
+        },
+        {
+          "name": "entity.name.function.call.luma",
+          "match": "\\b[A-Za-z_][A-Za-z_0-9]*(?=\\s*\\()"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "constant.language.luma",
+          "match": "\\b(?:true|false|null)\\b"
+        },
+        {
+          "name": "storage.modifier.luma",
+          "match": "<(?:const|close)>"
+        },
+        {
+          "name": "storage.type.function.luma",
+          "match": "\\bfun\\b"
+        },
+        {
+          "name": "storage.modifier.luma",
+          "match": "\\b(?:local|global)\\b"
+        },
+        {
+          "name": "keyword.operator.logical.luma",
+          "match": "\\b(?:and|or|not)\\b"
+        },
+        {
+          "name": "keyword.control.luma",
+          "match": "\\b(?:break|continue|do|else|elseif|for|goto|if|in|repeat|return|while)\\b"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.luma",
+          "match": "(?:\\*\\*=|//=|<<=|>>=|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|==|!=|<=|>=|&&|\\|\\||<<|>>|\\*\\*|//|\\.\\.\\.?|=>|[+\\-*/%^#&|~=<>!])"
+        },
+        {
+          "name": "keyword.operator.assignment.luma",
+          "match": "="
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.section.luma",
+          "match": "[{}\\[\\]()]"
+        },
+        {
+          "name": "punctuation.separator.luma",
+          "match": "[,:;.]"
+        }
+      ]
+    }
+  }
+}

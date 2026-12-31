@@ -6,6 +6,9 @@ adding a separate zero-based `array` type, and making tables hash-only. See
 [SYNTAX.md](SYNTAX.md), [ARRAY.md](ARRAY.md), and [STRING.md](STRING.md) for
 the language changes.
 
+For `.luma` syntax highlighting in VS Code, see the local
+[Luma language extension](editors/vscode-luma/README.md).
+
 Build with `make` to produce the `luma` interpreter and `libluma.a` library.
 For a single-file ANSI C build, use:
 
