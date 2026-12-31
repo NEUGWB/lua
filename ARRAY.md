@@ -41,6 +41,13 @@ varargs of a vararg function, including trailing `null` values. Braces still
 create tables. Nested arrays can use adjacent brackets: `[[1]]` is an array
 containing an array. Long strings use triple single or double quotes.
 
+Arrays support lexicographic ordering with `<`, `<=`, `>`, and `>=` through
+their type's `__cmp` metamethod. Elements are compared from index 0; the
+first difference decides the result, and an equal prefix makes the shorter
+array smaller. A hole (`null`) sorts before any non-hole value. Element order
+uses the normal comparison rules, including an element's `__cmp`; elements
+without an order raise an error. Array `==` remains identity comparison.
+
 For example:
 
 ```luma

@@ -306,6 +306,45 @@ static int array_tostring (lua_State *L) {
 }
 
 
+/* Compare array elements in index order, then compare their lengths. */
+static int array_cmp (lua_State *L) {
+  lua_Integer i;
+  lua_Integer n1 = array_getn(L, 1);
+  lua_Integer n2 = array_getn(L, 2);
+  lua_Integer n = (n1 < n2) ? n1 : n2;
+  if (lua_rawequal(L, 1, 2)) {
+    lua_pushinteger(L, 0);
+    return 1;
+  }
+  for (i = 0; i < n; i++) {
+    int order;
+    lua_geti(L, 1, i);
+    lua_geti(L, 2, i);
+    if (lua_rawequal(L, -2, -1))
+      order = 0;
+    else if (lua_isnil(L, -2))
+      order = -1;  /* a hole precedes a value */
+    else if (lua_isnil(L, -1))
+      order = 1;
+    else if (lua_compare(L, -2, -1, LUA_OPLT))
+      order = -1;
+    else if (lua_compare(L, -2, -1, LUA_OPLE))
+      order = 0;
+    else if (lua_compare(L, -1, -2, LUA_OPLT))
+      order = 1;
+    else
+      return luaL_error(L, "array elements are not ordered");
+    lua_pop(L, 2);
+    if (order != 0) {
+      lua_pushinteger(L, order);
+      return 1;
+    }
+  }
+  lua_pushinteger(L, (n1 > n2) - (n1 < n2));
+  return 1;
+}
+
+
 /*
 ** {======================================================
 ** Pack/unpack
@@ -574,6 +613,8 @@ static void createarraymetatable (lua_State *L) {
   lua_setfield(L, -2, "__index");
   lua_pushcfunction(L, array_tostring);
   lua_setfield(L, -2, "__tostring");
+  lua_pushcfunction(L, array_cmp);
+  lua_setfield(L, -2, "__cmp");
   lua_pop(L, 1);  /* pop metatable */
 }
 

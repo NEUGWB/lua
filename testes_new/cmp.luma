@@ -44,3 +44,44 @@ assert(not ok and string.find(err, "'__cmp' must return a number", 0, true))
 bad = setmetatable({}, {__cmp = fun () { return 0 / 0 }})
 ok, err = pcall(fun () { return bad <= bad })
 assert(not ok and string.find(err, "'__cmp' must not return NaN", 0, true))
+
+-- Arrays compare by their first different element, then by length.
+assert([] <= [] and [] >= [] and not ([] < []))
+assert([] < [0] and [0] > [])
+assert([1, 2] < [1, 3] and [1, 2] <= [1, 2])
+assert([1, 2] < [1, 2, 0] and [1, 2, 0] > [1, 2])
+assert([1, 3] > [1, 2, 100] and [1, 3] >= [1, 3])
+assert([[1, 2], 0] < [[1, 3], 0])
+assert([[1], 2] < [[1], 3])
+local nested = [[2], [1, 9], [1, 2], [1]]
+array.sort(nested)
+assert(#nested[0] == 1 and nested[0][0] == 1)
+assert(nested[1][0] == 1 and nested[1][1] == 2)
+assert(nested[2][0] == 1 and nested[2][1] == 9)
+assert(nested[3][0] == 2)
+assert([1] != [1])  -- equality remains identity-based
+if (T != null) {
+  assert(T.testC("compare LT 2 3; return 1", [1, 2], [1, 3]))
+  assert(T.testC("compare LE 2 3; return 1", [1, 2], [1, 2]))
+}
+
+-- Holes participate in the comparison, including trailing holes.
+assert([null] < [0] and [0] > [null])
+assert([1, null, 3] < [1, 0, 0])
+assert([1] < [1, null] and [null] <= [null])
+assert(array.create(2) < [null, 1])
+
+-- Ordered elements use __cmp even if their __eq says otherwise.
+assert([obj(1)] <= [obj(1)] and not ([obj(1)] < [obj(1)]))
+assert([obj(1)] < [obj(2)])
+local same = {}
+assert([same] <= [same])
+
+ok, err = pcall(fun () { return [1] < ["1"] })
+assert(not ok)
+ok, err = pcall(fun () { return [{}] < [{}] })
+assert(not ok)
+ok, err = pcall(fun () { return [0 / 0] < [0 / 0] })
+assert(not ok and string.find(err, "array elements are not ordered", 0, true))
+ok, err = pcall(fun () { return [] < {} })
+assert(not ok)
