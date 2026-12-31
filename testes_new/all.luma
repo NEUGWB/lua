@@ -176,6 +176,7 @@ assert(dofile('attrib.luma') == 27)
 dofile('gengc.luma')
 assert(dofile('locals.luma') == 5)
 dofile('constructs.luma')
+dofile('for_range.luma')
 dofile('code.luma', true)
 if ( not _G._soft ) {
   report('big.luma')

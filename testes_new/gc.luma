@@ -33,9 +33,9 @@ do {
   assert(collectgarbage("param", "pause") == 100)
   assert(collectgarbage("param", "stepmul") == 100)
   local t = {0, 2, 10, 90, 500, 5000, 30000, 0x7ffffffe}
-  for ( i = 1, #t ) {
+  for ( i =[ 1, #t ]) {
     collectgarbage("param", "pause", t[i])
-    for ( j = 1, #t ) {
+    for ( j =[ 1, #t ]) {
       collectgarbage("param", "stepmul", t[j])
       collectgarbage("step", t[j])
     }
@@ -55,7 +55,7 @@ do {  print("steps")
   local fun dosteps (siz) {
     collectgarbage()
     local a = {}
-    for ( i=1,100 ) { a[i] = {{}}; local b = {} }
+    for ( i=[1,100 ]) { a[i] = {{}}; local b = {} }
     local x = gcinfo()
     local i = 0
     repeat {   -- do steps until it completes a collection cycle
@@ -128,13 +128,13 @@ do {
 
   local limit = 5000
 
-  for ( i = 1, limit ) {
+  for ( i =[ 1, limit ]) {
     local a = {}; a = null
   }
 
   local a = "a"
 
-  for ( i = 1, limit ) {
+  for ( i =[ 1, limit ]) {
     a = i .. "b";
     a = string.gsub(a, '(%d%d*)', "%1 %1")
     a = "a"
@@ -145,7 +145,7 @@ do {
   a = {}
 
   fun a:test () {
-    for ( i = 1, limit ) {
+    for ( i =[ 1, limit ]) {
       load(string.format("global temp; fun temp(a) { return 'a%d' }", i), "")()
       assert(temp() == string.format('a%d', i))
     }
@@ -174,8 +174,8 @@ end
 do {
   local step = 1
   if ( _soft ) { step = 13 }
-  for ( i=1, string.len(prog), step ) {
-    for ( j=i, string.len(prog), step ) {
+  for ( i=[1, string.len(prog), step ]) {
+    for ( j=[i, string.len(prog), step ]) {
       pcall(load(string.sub(prog, i, j), ""))
     }
   }
@@ -190,7 +190,7 @@ do {
   assert(string.len(x)==80)
   local s = ''
   local k = math.min(300, (math.maxinteger // 80) // 2)
-  for ( n = 1, k ) { s = s..x; local j=tostring(n)  }
+  for ( n =[ 1, k ]) { s = s..x; local j=tostring(n)  }
   assert(string.len(s) == k*80)
   s = string.sub(s, 1, 10000)
   local s, i = string.gsub(s, '(%d%d%d%d)', '')
@@ -221,7 +221,7 @@ print("clearing tables")
 local lim = 15
 local a = {}
 -- fill a with `collectable' indices
-for ( i=1,lim ) { a[{}] = i }
+for ( i=[1,lim ]) { a[{}] = i }
 b = {}
 for (k, v in a ) { b[k]=v }
 -- remove all indices and collect them
@@ -233,17 +233,17 @@ for (n in b ) {
 b = null
 collectgarbage()
 for (n in a ) { error'cannot be here' }
-for ( i=1,lim ) { a[i] = i }
-for ( i=1,lim ) { assert(a[i] == i) }
+for ( i=[1,lim ]) { a[i] = i }
+for ( i=[1,lim ]) { assert(a[i] == i) }
 
 
 print('weak tables')
 a = {}; setmetatable(a, {__mode = 'k'});
 -- fill a with some `collectable' indices
-for ( i=1,lim ) { a[{}] = i }
+for ( i=[1,lim ]) { a[{}] = i }
 -- and some non-collectable ones
-for ( i=1,lim ) { a[i] = i }
-for ( i=1,lim ) { local s=string.rep('@', i); a[s] = s..'#' }
+for ( i=[1,lim ]) { a[i] = i }
+for ( i=[1,lim ]) { local s=string.rep('@', i); a[s] = s..'#' }
 collectgarbage()
 local i = 0
 for (k, v in a ) { assert(k==v or k..'#'==v); i=i+1 }
@@ -255,11 +255,11 @@ collectgarbage()
 assert(a[1])   -- strings are *values*
 a[1] = undef
 -- fill a with some `collectable' values (in both parts of the table)
-for ( i=1,lim ) { a[i] = {} }
-for ( i=1,lim ) { a[i..'x'] = {} }
+for ( i=[1,lim ]) { a[i] = {} }
+for ( i=[1,lim ]) { a[i..'x'] = {} }
 -- and some non-collectable ones
-for ( i=1,lim ) { local t={}; a[t]=t }
-for ( i=1,lim ) { a[i+lim]=i..'x' }
+for ( i=[1,lim ]) { local t={}; a[t]=t }
+for ( i=[1,lim ]) { a[i+lim]=i..'x' }
 collectgarbage()
 local i = 0
 for (k, v in a ) { assert(k==v or k-lim..'x' == v); i=i+1 }
@@ -271,9 +271,9 @@ local x, y, z = {}, {}, {}
 a[1], a[2], a[3] = x, y, z
 a[string.rep('$', 11)] = string.rep('$', 11)
 -- fill a with some `collectable' values
-for ( i=4,lim ) { a[i] = {} }
-for ( i=1,lim ) { a[{}] = i }
-for ( i=1,lim ) { local t={}; a[t]=t }
+for ( i=[4,lim ]) { a[i] = {} }
+for ( i=[1,lim ]) { a[{}] = i }
+for ( i=[1,lim ]) { local t={}; a[t]=t }
 collectgarbage()
 assert(next(a) != null)
 local i = 0
@@ -328,7 +328,7 @@ C, C1 = null
 local mt = {__mode = 'k'}
 a = {{10},{20},{30},{40}}; setmetatable(a, mt)
 x = null
-for ( i = 1, 100 ) { local n = {}; a[n] = {k = {x}}; x = n }
+for ( i =[ 1, 100 ]) { local n = {}; a[n] = {k = {x}}; x = n }
 GC()
 local n = x
 local i = 0
@@ -336,15 +336,15 @@ while ( n ) { n = a[n].k[1]; i = i + 1 }
 assert(i == 100)
 x = null
 GC()
-for ( i = 1, 4 ) { assert(a[i][1] == i * 10); a[i] = undef }
+for ( i =[ 1, 4 ]) { assert(a[i][1] == i * 10); a[i] = undef }
 assert(next(a) == null)
 
 local K = {}
 a[K] = {}
-for ( i=1,10 ) { a[K][i] = {}; a[a[K][i]] = setmetatable({}, mt) }
+for ( i=[1,10 ]) { a[K][i] = {}; a[a[K][i]] = setmetatable({}, mt) }
 x = null
 local k = 1
-for ( j = 1,100 ) {
+for ( j =[ 1,100 ]) {
   local n = {}; local nk = k%10 + 1
   a[a[K][nk]][n] = {x, k = k}; x = n; k = nk
 }
@@ -370,7 +370,7 @@ if ( T ) {
     if ( i == 8 ) { error("@expected@") }   -- error during GC
   }})
 
-  for ( i = 6, 10 ) {
+  for ( i =[ 6, 10 ]) {
     local n = setmetatable({}, getmetatable(u))
     s[n] = i
   }
@@ -379,15 +379,15 @@ if ( T ) {
   collectgarbage()
   assert(string.find(_WARN, "error in __gc"))
   assert(string.match(_WARN, "@(.-)@") == "expected"); _WARN = false
-  for ( i = 8, 10 ) { assert(s[i]) }
+  for ( i =[ 8, 10 ]) { assert(s[i]) }
 
-  for ( i = 1, 5 ) {
+  for ( i =[ 1, 5 ]) {
     local n = setmetatable({}, getmetatable(u))
     s[n] = i
   }
 
   collectgarbage()
-  for ( i = 1, 10 ) { assert(s[i]) }
+  for ( i =[ 1, 10 ]) { assert(s[i]) }
 
   getmetatable(u).__gc = null
   warn("@normal")
@@ -411,11 +411,11 @@ if ( T==null ) {
   debug.setmetatable(u, {__gc = true})
   local s = 0
   local a = {[u] = 0}; setmetatable(a, {__mode = 'vk'})
-  for ( i=1,10 ) { a[newproxy(u)] = i }
+  for ( i=[1,10 ]) { a[newproxy(u)] = i }
   for (k in a ) { assert(getmetatable(k) == getmetatable(u)) }
   local a1 = {}; for (k, v in a ) { a1[k] = v }
   for (k, v in a1 ) { a[v] = k }
-  for ( i =1,10 ) { assert(a[i]) }
+  for ( i =[1,10 ]) { assert(a[i]) }
   getmetatable(u).a = a1
   getmetatable(u).u = u
   do {
@@ -492,7 +492,7 @@ if ( T ) {
 if ( not _soft ) {
   print("long list")
   local a = {}
-  for ( i = 1,200000 ) {
+  for ( i =[ 1,200000 ]) {
     a = {next = a}
   }
   a = null
@@ -552,7 +552,7 @@ do {
   collectgarbage("step")   -- steps should not unblock the collector
   local x = gcinfo()
   repeat {
-    for ( i=1,1000 ) { _ENV.a = {} }   -- no collection during the loop
+    for ( i=[1,1000 ]) { _ENV.a = {} }   -- no collection during the loop
   if ( gcinfo() > 2 * x) { break } }
   collectgarbage"restart"
   _ENV.a = null
@@ -635,7 +635,7 @@ if ( T ) {
   collectgarbage()
   collectgarbage()
   T.totalmem(T.totalmem() + 200)
-  for ( i=1,200 ) { local a = {} }
+  for ( i=[1,200 ]) { local a = {} }
   T.totalmem(0)
   collectgarbage()
   local t = T.totalmem("table")
@@ -686,7 +686,7 @@ if ( T ) {
     warn("@store"); _WARN = false
     error"@expected warning"
   }}
-  for ( i = 10, 1, -1 ) {
+  for ( i =[ 10, 1, -1 ]) {
     -- create object and preserve it until the end
     array.push(___Glob, setmetatable({i}, mt))
   }

@@ -52,7 +52,7 @@ checkerror("invalid value", array.concat, ["a", null])
 checkerror("array expected", array.sort, {})
 
 local fun checksorted (values, comp) {
-  for (i = 1, #values - 1) {
+  for (i =[ 1, #values - 1]) {
     assert(not comp(values[i], values[i - 1]))
   }
 }
@@ -72,7 +72,7 @@ local fun permutations (values, n) {
     array.sort(copy)
     checksorted(copy, fun (x, y) { return x < y })
   } else {
-    for (i = 0, n - 1) {
+    for (i =[ 0, n - 1]) {
       values[i], values[n - 1] = values[n - 1], values[i]
       permutations(values, n - 1)
       values[i], values[n - 1] = values[n - 1], values[i]
@@ -84,7 +84,7 @@ permutations([2, 2, 1, 3], 4)
 
 local limit = _soft and 5000 or 50000
 values = array.create(limit)
-for (i = 0, limit - 1) { values[i] = math.random() }
+for (i =[ 0, limit - 1]) { values[i] = math.random() }
 array.sort(values)
 checksorted(values, fun (x, y) { return x < y })
 array.sort(values, fun (x, y) { return x > y })

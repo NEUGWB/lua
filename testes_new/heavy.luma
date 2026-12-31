@@ -131,7 +131,7 @@ local fun toomanyconst () {
 local fun toomanystr () {
   local a = {}
   local st, msg = pcall(fun () {
-    for ( i = 1, math.huge ) {
+    for ( i =[ 1, math.huge ]) {
       if ( i % (0x100000) == 0 ) {
         io.stderr:write("(", i // 2**20, " M)")
       }
@@ -149,7 +149,7 @@ local fun toomanystr () {
 local fun toomanyidx () {
   local a = {}
   local st, msg = pcall(fun () {
-    for ( i = 1, math.huge ) {
+    for ( i =[ 1, math.huge ]) {
       if ( i % (0x100000) == 0 ) {
         io.stderr:write("(", i // 2**20, " M)")
       }

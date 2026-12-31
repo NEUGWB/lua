@@ -6,7 +6,7 @@ print('testing vararg')
 local fun f (a, ...t) {
   local x = {n = select('#', ...), ...}
   assert(x.n == t.n)
-  for ( i = 1, x.n ) {
+  for ( i =[ 1, x.n ]) {
     assert(a[i] == x[i] and x[i] == t[i])
   }
   return x.n
@@ -25,7 +25,7 @@ local fun vararg (... t) { return t }
 local call = fun (f, args) {
   local n = args.n or #args
   local values = array.create(n)
-  for (i = 1, n) { values[i - 1] = args[i] }
+  for (i =[ 1, n]) { values[i - 1] = args[i] }
   return f(array.unpack(values))
 }
 
@@ -146,7 +146,7 @@ assert(x[1] == 2 and x[2] == 3 and x[3] == undef)
 
 f = load"""
   local x = {...}
-  for ( i=1,select('#', ...) ) { assert(x[i] == select(i, ...)) }
+  for ( i=[1,select('#', ...) ]) { assert(x[i] == select(i, ...)) }
   assert(x[select('#', ...)+1] == undef)
   return true
 """

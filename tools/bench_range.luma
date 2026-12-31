@@ -20,7 +20,7 @@ assert(#values == 2 and values[0] == math.maxinteger and values[1] == -1)
 
 local fun numeric_sum(n) {
   local sum = 0
-  for (i = 0, n - 1) { sum += i }
+  for (i =[ 0, n - 1]) { sum += i }
   return sum
 }
 
@@ -33,7 +33,7 @@ local fun range_sum(n) {
 local fun measure(f) {
   local start = os.clock()
   local result = 0
-  for (round = 1, rounds) { result += f(count) }
+  for (round =[ 1, rounds]) { result += f(count) }
   return os.clock() - start, result
 }
 

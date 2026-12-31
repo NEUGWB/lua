@@ -50,7 +50,7 @@ do {  print("testing emergency collection when resizing weak table")
 
 checkerr("block too big", T.newuserdata, math.maxinteger)
 collectgarbage()
-local f = load"local a={}; for (i=1,100000) { a[i]=i }"
+local f = load"local a={}; for (i=[1,100000]) { a[i]=i }"
 T.alloccount(10)
 checkerr(MEMERRMSG, f)
 T.alloccount()          -- remove limit
@@ -208,7 +208,7 @@ local testprog = """
 local fun foo () { return }
 local t = {"x"}
 AA = "aaa"
-for ( i = 1, #t ) { AA = AA .. t[i] }
+for ( i =[ 1, #t ]) { AA = AA .. t[i] }
 return true
 """
 
@@ -253,7 +253,7 @@ assert(os.remove(t))
 
 testamem("table creation", fun () {
   local a, lim = {}, 10
-  for ( i=1,lim ) { a[i] = i; a[i..'a'] = {} }
+  for ( i=[1,lim ]) { a[i] = i; a[i..'a'] = {} }
   return (type(a[lim..'a']) == 'table' and a[lim] == lim)
 })
 
@@ -282,7 +282,7 @@ testamem("using coroutines", fun () {
 
 do {   -- auxiliary buffer
   local lim = 100
-  local a = []; for ( i = 1, lim ) { a[i - 1] = "01234567890123456789" }
+  local a = []; for ( i =[ 1, lim ]) { a[i - 1] = "01234567890123456789" }
   testamem("auxiliary buffer", fun () {
     return (#array.concat(a, ",") == 20*lim + lim - 1)
   })

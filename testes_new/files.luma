@@ -105,8 +105,8 @@ print('+')
 
 -- test GC for files
 collectgarbage()
-for ( i=1,120 ) {
-  for ( i=1,5 ) {
+for ( i=[1,120 ]) {
+  for ( i=[1,5 ]) {
     io.input(tempname)
     assert(io.open(tempname, 'r'))
     io.lines(tempname)
@@ -216,7 +216,7 @@ f:write"""
 0x1.13Ap+3e
 """
 -- very long number
-f:write("1234"); for ( i = 1, 5500 ) { f:write("0") };  f:write("\n")
+f:write("1234"); for ( i =[ 1, 5500 ]) { f:write("0") };  f:write("\n")
 -- invalid sequences (must read and discard valid prefixes)
 f:write"""
 .e+	0.e;	--;  0xX;
@@ -287,7 +287,7 @@ do {  -- bug in 5.3.1
   io.output(othertempname)
   io.write(string.rep("a", 300), "\n")
   io.close()
-  local t = []; for ( i = 1, 250 ) { array.push(t, 1) }
+  local t = []; for ( i =[ 1, 250 ]) { array.push(t, 1) }
   t = [io.lines(othertempname, array.unpack(t))()]
   -- everything ok here
   assert(#t == 250 and t[0] == 'a' and t[#t - 1] == 'a')
@@ -336,7 +336,7 @@ checkerr(" input file is closed", io.read)
 assert(os.remove(tempname))
 
 local t = '0123456789'
-for ( i=1,10 ) { t = t..t; }
+for ( i=[1,10 ]) { t = t..t; }
 assert(string.len(t) == 10*2**10)
 
 io.output(tempname)
@@ -432,7 +432,7 @@ do {   -- testing closing file in line iteration
   local fun gettoclose (lv) {
     lv = lv + 1
     local stvar = 0   -- to-be-closed is 3th state variable in the loop
-    for ( i = 1, 1000 ) {
+    for ( i =[ 1, 1000 ]) {
       local n, v = debug.getlocal(lv, i)
       if ( n == "(for state)" ) {
         stvar = stvar + 1
@@ -750,7 +750,7 @@ if ( T and T.nonblock and not _port ) {
 if ( not _soft ) {
   print("testing large files (> BUFSIZ)")
   io.output(tempname)
-  for ( i=1,5001 ) { io.write('0123456789123') }
+  for ( i=[1,5001 ]) { io.write('0123456789123') }
   io.write('\n12346'):close()
   io.input(tempname)
   local x = io.read('a')

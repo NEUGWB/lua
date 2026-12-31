@@ -23,7 +23,7 @@ assert(not pcall(coroutine.status, 0))
 
 local fun eqtab (t1, t2) {
   assert(#t1 == #t2)
-  for ( i = 0, #t1 - 1 ) {
+  for ( i =[ 0, #t1 - 1 ]) {
     local v = t1[i]
     assert(t2[i] == v)
   }
@@ -40,7 +40,7 @@ local fun foo (a, ...) {
   assert(coroutine.status(f) == "running")
   local arg = {...}
   assert(coroutine.isyieldable(x))
-  for ( i=1,#arg ) {
+  for ( i=[1,#arg ]) {
     _G.x = [coroutine.yield(array.unpack(arg[i]))]
   }
   return array.unpack(a)
@@ -73,12 +73,12 @@ _G.f = null
 -- yields in tail calls
 local fun foo (i) { return coroutine.yield(i) }
 local f = coroutine.wrap(fun () {
-  for ( i=1,10 ) {
+  for ( i=[1,10 ]) {
     assert(foo(i) == _G.x)
   }
   return 'a'
 })
-for ( i=1,10 ) { _G.x = i; assert(f(i) == i) }
+for ( i=[1,10 ]) { _G.x = i; assert(f(i) == i) }
 _G.x = 'xuxu'; assert(f('xuxu') == 'a')
 
 _G.x = null
@@ -91,7 +91,7 @@ local fun pf (n, i) {
 
 f = coroutine.wrap(pf)
 local s=1
-for ( i=1,10 ) {
+for ( i=[1,10 ]) {
   assert(f(1, 1) == s)
   s = s*i
 }
@@ -99,7 +99,7 @@ for ( i=1,10 ) {
 -- sieve
 local fun gen (n) {
   return coroutine.wrap(fun () {
-    for ( i=2,n ) { coroutine.yield(i) }
+    for ( i=[2,n ]) { coroutine.yield(i) }
   })
 }
 
@@ -374,7 +374,7 @@ local f1 = coroutine.wrap(fun () {
            })
 
 f1()
-for ( i = 1, 10 ) { assert(f1(i) == i) }
+for ( i =[ 1, 10 ]) { assert(f1(i) == i) }
 local r1, r2, v = f1(null)
 assert(r1 and not r2 and v[1] ==  (10 + 1)*10/2)
 
@@ -455,7 +455,7 @@ goo = null
 local fun all (a, n, k) {
   if ( k == 0 ) { coroutine.yield(a)
   } else {
-    for ( i=1,n ) {
+    for ( i=[1,n ]) {
       a[k] = i
       all(a, n, k-1)
     }
@@ -643,12 +643,12 @@ if ( not T ) {
       done = false
       return coroutine.wrap(fun () {
         local a = []
-        for ( i = 1, n ) { a[i - 1] = i }
+        for ( i =[ 1, n ]) { a[i - 1] = i }
         -- 'pushint' just to perturb the stack
         T.sethook("pushint 10; yield 0", "", 1)   -- yield at each op.
         local a1 = [array.unpack(a)]   -- must keep top between ops.
         assert(#a1 == n)
-        for ( i = 1, n ) { assert(a[i - 1] == i) }
+        for ( i =[ 1, n ]) { assert(a[i - 1] == i) }
         done = true
       })
     }
@@ -847,7 +847,7 @@ if ( not _soft ) {
   -- bug (stack overflow)
   local lim = 1000000    -- stack limit; assume 32-bit machine
   local t = {lim - 10, lim - 5, lim - 1, lim, lim + 1, lim + 5}
-  for ( i = 1, #t ) {
+  for ( i =[ 1, #t ]) {
     local j = t[i]
     local co = coroutine.create(fun() {
            return array.unpack([], 0, j - 1)

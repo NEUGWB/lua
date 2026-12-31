@@ -11,7 +11,7 @@ local debug = require"debug"
 
 local lim = 2**18 + 1000
 local prog = []
-for ( i = 1, lim ) { array.push(prog, i) }
+for ( i =[ 1, lim ]) { array.push(prog, i) }
 prog = "local y = [0," .. array.concat(prog, ",") .. "]\n" ..
        "global<const> *; global X; X = y\n" ..
        ("assert(X[%d] == %d)\n"):format(lim - 1, lim - 1) ..

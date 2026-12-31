@@ -108,6 +108,8 @@ LUAI_DDEF const lu_byte luaP_opmodes[NUM_OPCODES] = {
  ,opmode(0, 0, 0, 0, 0, iAx)		/* OP_EXTRAARG */
  ,opmode(0, 0, 0, 0, 1, ivABC)		/* OP_NEWARRAY */
  ,opmode(0, 0, 0, 0, 0, iABC)		/* OP_ITERPREP */
+ ,opmode(0, 0, 0, 0, 1, iABx)		/* OP_FORPREPX */
+ ,opmode(0, 0, 0, 0, 1, iABx)		/* OP_FORLOOPX */
 };
 
 

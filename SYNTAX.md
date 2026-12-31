@@ -25,7 +25,7 @@ Blocks use braces. Condition and `for` headers require parentheses:
 | --- | --- |
 | Branch | `if (cond) { ... } elseif (cond) { ... } else { ... }` |
 | Conditional loop | `while (cond) { ... }` |
-| Numeric loop | `for (i = first, last, step) { ... }` |
+| Numeric loop | `for (i = first, last, step) { ... }` (open end) or `for (i = [first, last, step]) { ... }` (closed end) |
 | Generic loop | `for (index, value in array) { ... }` or `for (key, value in table) { ... }` |
 | Unconditional loop | `repeat { ... }` |
 | Scoped block | `do { ... }` |
@@ -49,6 +49,13 @@ generic `for`. The start is included and the stop is excluded, so
 The default start is zero, the default step is one, and a zero step is an
 error. Negative steps count down; for example, `range(5, 0, -2)` yields
 `5, 3, 1`.
+
+Numeric `for` also starts at `first`. Its plain form excludes `last`, so
+`for (i = 0, #values) { ... }` visits every array index. Brackets around the
+range include `last`: `for (i = [0, 3]) { ... }` visits 0, 1, 2, 3.
+The optional step belongs inside the brackets for a closed range. A negative
+step counts down, using `>` for the open bound and `>=` for the closed bound.
+An empty range runs zero times, and a zero step is an error.
 
 The same function body syntax applies to local, global, method, and anonymous
 functions. Parentheses and braces in the forms above cannot be omitted.

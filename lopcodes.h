@@ -324,8 +324,8 @@ OP_RETURN,/*	A B C k	return R[A], ... ,R[A+B-2]			*/
 OP_RETURN0,/*		return						*/
 OP_RETURN1,/*	A	return R[A]					*/
 
-OP_FORLOOP,/*	A Bx	update counters; if loop continues then pc-=Bx; */
-OP_FORPREP,/*	A Bx	<check values and prepare counters>;
+OP_FORLOOP,/*	A Bx	update counters for a closed range; pc-=Bx if live */
+OP_FORPREP,/*	A Bx	prepare a closed numeric range;
                         if not to run then pc+=Bx+1;			*/
 
 OP_TFORPREP,/*	A Bx	create upvalue for R[A + 3]; pc+=Bx		*/
@@ -346,11 +346,13 @@ OP_VARARGPREP,/* 	(adjust varargs)				*/
 
 OP_EXTRAARG,/*	Ax	extra (larger) argument for previous opcode	*/
 OP_NEWARRAY,/*	A vB vC k	R[A] := array of size vC		*/
-OP_ITERPREP/* A	prepare a direct iterable for a generic loop */
+OP_ITERPREP,/* A	prepare a direct iterable for a generic loop */
+OP_FORPREPX,/* A Bx	prepare an open numeric range; skip if empty */
+OP_FORLOOPX/* A Bx	continue an open numeric range */
 } OpCode;
 
 
-#define NUM_OPCODES	((int)(OP_ITERPREP) + 1)
+#define NUM_OPCODES	((int)(OP_FORLOOPX) + 1)
 
 
 

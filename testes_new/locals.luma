@@ -93,7 +93,7 @@ do {
   local i = 2
   local p = 4    -- p == 2^i
   repeat {
-    for ( j=-3,3 ) {
+    for ( j=[-3,3 ]) {
       assert(load(string.format("""local a=%s;
                                         a=a+%s;
                                         assert(a ==2**%s)""", j, p-j, i), '')) ()
@@ -121,7 +121,7 @@ if ( rawget(_G, "T") ) {
 
   for (k in a ) { a[k] = undef }
   collectgarbage()   -- restore GC and collect dead fields in 'a'
-  for ( i=0,t-1 ) {
+  for ( i=[0,t-1 ]) {
     local k = querytab(a, i)
     assert(k == null or type(k) == 'number' or k == 'alo')
   }
@@ -133,7 +133,7 @@ if ( rawget(_G, "T") ) {
     a[1] = true
     a[2] = true
   }
-  for ( i = 1, math.huge ) {
+  for ( i =[ 1, math.huge ]) {
     T.alloccount(i)
     local st, msg = pcall(additems)
     T.alloccount()
@@ -635,7 +635,7 @@ do {   -- tbc inside close methods
 
 local fun checktable (t1, t2) {
   assert(#t1 == #t2)
-  for ( i = 0, #t1 - 1 ) {
+  for ( i =[ 0, #t1 - 1 ]) {
     assert(t1[i] == t2[i])
   }
 }
@@ -939,7 +939,7 @@ do {
     assert(#res == 1 and type(res[0]) == "table")
     local res2 = array.pack(co())   -- runs until end of function
     assert(#res2 == t.n)
-    for ( i = 0, t.n - 1 ) {
+    for ( i =[ 0, t.n - 1 ]) {
       if ( t[i + 1] == "x" ) {
         assert(res2[i] == res[0])    -- value that was closed
       } else {

@@ -18,7 +18,7 @@ for (index, value in a) {
 }
 assert(count == 4)
 count = 0
-for (index = 0, #a - 1) {
+for (index =[ 0, #a - 1]) {
   local value = a[index]
   if (index < 2) { continue }
   assert(value == a[index])

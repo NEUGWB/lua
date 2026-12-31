@@ -44,14 +44,14 @@ local fun listlen (t) {
 
 local fun listarray (t) {
   local a = []
-  for (i = 1, listlen(t)) { a[i - 1] = t[i] }
+  for (i =[ 1, listlen(t)]) { a[i - 1] = t[i] }
   return a
 }
 
 local fun checkKlist (func, list) {
   local k = T.listk(func)
   assert(listlen(k) == listlen(list))
-  for ( i = 1, listlen(k) ) {
+  for ( i =[ 1, listlen(k) ]) {
     assert(k[i] == list[i] and math.type(k[i]) == math.type(list[i]))
   }
 }
@@ -103,7 +103,7 @@ checkKlist(foo, {1, 1.0, 2, 2.0, 0, 0.0})
 local fun check (f, ...) {
   local arg = {...}
   local c = T.listcode(f)
-  for ( i=1, listlen(arg) ) {
+  for ( i=[1, listlen(arg) ]) {
     local opcode = string.match(c[i], "%u%w+")
     -- print(arg[i], opcode)
     assert(arg[i] == opcode, string.format("opcode %d: expected %s, got %s", i, tostring(arg[i]), tostring(opcode)))
@@ -125,7 +125,7 @@ local fun checkequal (a, b) {
   a = T.listcode(a)
   b = T.listcode(b)
   assert(listlen(a) == listlen(b))
-  for ( i = 1, listlen(a) ) {
+  for ( i =[ 1, listlen(a) ]) {
     a[i] = string.gsub(a[i], '%b()', '')   -- remove line number
     b[i] = string.gsub(b[i], '%b()', '')   -- remove line number
     assert(a[i] == b[i])
@@ -380,9 +380,9 @@ check(fun (x) { return x << 128 }, 'LOADI', 'SHL', 'MMBIN', 'RETURN1')
 check(fun (x) { return x & 2.0 }, 'LOADF', 'BAND', 'MMBIN', 'RETURN1')
 
 -- basic 'for' loops
-check(fun () { for ( i = -10, 10.5 ) { } },
+check(fun () { for ( i =[ -10, 10.5 ]) { } },
 'LOADI', 'LOADK', 'LOADI', 'FORPREP', 'FORLOOP', 'RETURN0')
-check(fun () { for ( i = 0xfffffff, 10.0, 1 ) { } },
+check(fun () { for ( i =[ 0xfffffff, 10.0, 1 ]) { } },
 'LOADK', 'LOADF', 'LOADI', 'FORPREP', 'FORLOOP', 'RETURN0')
 
 -- bug in constant folding for 5.1
@@ -475,7 +475,7 @@ do {   -- check number of available registers
   local source = "local a; return a(" .. string.rep("a, ", 252) .. "a)"
   local prog = T.listcode(assert(load(source)))
   -- maximum valid register is 254
-  for ( i = 1, 254 ) {
+  for ( i =[ 1, 254 ]) {
     assert(string.find(prog[2 + i], "MOVE%s*" .. i))
   }
   -- one more argument would need register #255 (but that is reserved)

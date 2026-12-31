@@ -16,14 +16,14 @@ local fun checkhash (t, minimum) {
 }
 
 local a = {}
-for (i = 1, 100) { a[i .. "+"] = true }
-for (i = 1, 100) { a[i .. "+"] = null }
-for (i = 1, 100) {
+for (i =[ 1, 100]) { a[i .. "+"] = true }
+for (i =[ 1, 100]) { a[i .. "+"] = null }
+for (i =[ 1, 100]) {
   a[i] = i
   assert(#a == i)
 }
 checkhash(a, 100)
-for (i = 5, 95) { a[i] = null }
+for (i =[ 5, 95]) { a[i] = null }
 assert(countentries(a) == 9)
 checkhash(a)
 a[129] = 1
@@ -41,7 +41,7 @@ do {
 
 do {
   local t = table.create(100)
-  for (i = 1, 100) {
+  for (i =[ 1, 100]) {
     t[#t + 1] = true
     assert(#t == i)
   }
@@ -74,8 +74,8 @@ assert(next({[math.mininteger] = 10}) == math.mininteger)
 -- Deleted entries and fresh insertions must keep the hash usable.
 do {
   local t = {}
-  for (i = 1, 2**11 - 1) { t[i .. ""] = true }
-  for (i = 1, 1e5) {
+  for (i =[ 1, 2**11 - 1]) { t[i .. ""] = true }
+  for (i =[ 1, 1e5]) {
     local key = i .. "."
     t[key] = true
     t[key] = null
@@ -93,7 +93,7 @@ if (T) {
   for (_, n in {0, 1, 2, 3, 7, 16, 31, 100, 257, 1001}) {
     local t = table.create(n)
     checkhash(t, n)
-    for (j = 1, n) { t[j] = j }
+    for (j =[ 1, n]) { t[j] = j }
     assert(#t == n)
     checkhash(t, n)
   }

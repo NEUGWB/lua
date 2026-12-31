@@ -581,7 +581,7 @@ do {
   assert(os.execute("sleep 1"))
   -- must send at least two INT signals to stop this Lua script
   local n = 100
-  for ( i = 0, 100 ) {   -- keep sending signals
+  for ( i =[ 0, 100 ]) {   -- keep sending signals
     if ( not kill(pid) ) {   -- until it fails
       n = i   -- number of non-failed kills
       break

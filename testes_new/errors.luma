@@ -95,12 +95,12 @@ if ( not T ) {
 } else {
   print "testing memory error message"
   local a = {}
-  for ( i = 1, 10000 ) { a[i] = true }   -- preallocate array
+  for ( i =[ 1, 10000 ]) { a[i] = true }   -- preallocate array
   collectgarbage()
   T.totalmem(T.totalmem() + 10000)
   -- force a memory error (by a small margin)
   local st, msg = pcall(fun() {
-    for ( i = 1, 100000 ) { a[i] = tostring(i) }
+    for ( i =[ 1, 100000 ]) { a[i] = tostring(i) }
   })
   T.totalmem(0)
   assert(not st and msg == "not enough" .. " memory")
@@ -250,14 +250,14 @@ checkmessage("local a = setmetatable({}, {__index = 10}).x",
 
 
 -- numeric for loops
-checkmessage("for ( i = {}, 10 ) { }", "table")
-checkmessage("for ( i = io.stdin, 10 ) { }", "FILE")
-checkmessage("for ( i = {}, 10 ) { }", "initial value")
-checkmessage("for ( i = 1, 'x', 10 ) { }", "string")
-checkmessage("for ( i = 1, {}, 10 ) { }", "limit")
-checkmessage("for ( i = 1, {} ) { }", "limit")
-checkmessage("for ( i = 1, 10, print ) { }", "step")
-checkmessage("for ( i = 1, 10, print ) { }", "function")
+checkmessage("for ( i =[ {}, 10 ]) { }", "table")
+checkmessage("for ( i =[ io.stdin, 10 ]) { }", "FILE")
+checkmessage("for ( i =[ {}, 10 ]) { }", "initial value")
+checkmessage("for ( i =[ 1, 'x', 10 ]) { }", "string")
+checkmessage("for ( i =[ 1, {}, 10 ]) { }", "limit")
+checkmessage("for ( i =[ 1, {} ]) { }", "limit")
+checkmessage("for ( i =[ 1, 10, print ]) { }", "step")
+checkmessage("for ( i =[ 1, 10, print ]) { }", "function")
 
 -- passing light userdata instead of full userdata
 _G.D = debug
@@ -319,7 +319,7 @@ do {
 
 -- tests for field accesses after RK limit
 local t = array.create(1000)
-for ( i = 1, 1000 ) {
+for ( i =[ 1, 1000 ]) {
   t[i - 1] = "aaa = x" .. i
 }
 local s = array.concat(t, "; ")
@@ -412,7 +412,7 @@ local fun checksize (source) {
   assert(msg:len() <= idsize)
 }
 
-for ( i = 60 - 10, 60 + 10 ) {   -- check border cases around 60
+for ( i =[ 60 - 10, 60 + 10 ]) {   -- check border cases around 60
   checksize("@" .. string.rep("x", i))   -- file names
   checksize(string.rep("x", i - 10))     -- string sources
   checksize("=" .. string.rep("x", i))   -- exact sources
@@ -427,7 +427,7 @@ local fun lineerror (s, l, w) {
   assert((line == l or (not line and not l)) and string.find(msg, w))
 }
 
-lineerror("local a\n for (i=1,'a') { \n print(i) \n }", 2, "limit")
+lineerror("local a\n for (i=[1,'a']) { \n print(i) \n }", 2, "limit")
 lineerror("\n local a \n for (k,v in 3) { \n print(k) \n }", 3, "to call")
 lineerror("\n\n for (k,v in \n 3) { \n print(k) \n }", 4, "to call")
 lineerror("fun a.x.y () {\na=a+1\n}", 1, "index")
@@ -612,7 +612,7 @@ if ( not _soft ) {
 
   local a = array.create(1000000)
   local f = fun () {
-    for ( i = 999900, 1000000, 1 ) { array.unpack(a, 0, i - 1) }
+    for ( i =[ 999900, 1000000, 1 ]) { array.unpack(a, 0, i - 1) }
   }
   checkerr("too many results", f)
 
@@ -702,7 +702,7 @@ print('+')
 
 local lim = 1000
 if ( _soft ) { lim = 100 }
-for ( i=1,lim ) {
+for ( i=[1,lim ]) {
   doit('a = ')
   doit('a = 4+nil')
 }
@@ -747,18 +747,18 @@ checkmessage("a = f(x" .. string.rep(",x", 260) .. ")", "too many registers")
 -- upvalues
 local lim = 127
 local  s = "local fun fooA () {\n  local "
-for ( j = 1,lim ) {
+for ( j =[ 1,lim ]) {
   s = s.."a"..j..", "
 }
 s = s.."b,c\n"
 s = s.."local fun fooB () {\n  local "
-for ( j = 1,lim ) {
+for ( j =[ 1,lim ]) {
   s = s.."b"..j..", "
 }
 s = s.."b\n"
 s = s.."fun fooC () { return b+c"
 local c = 1+2
-for ( j = 1,lim ) {
+for ( j =[ 1,lim ]) {
   s = s.."+a"..j.."+b"..j
   c = c + 2
 }
@@ -769,7 +769,7 @@ assert(c > 255 and string.find(b, "too many upvalues") and
 
 -- local variables
 s = "\nfun foo () {\n  local "
-for ( j = 1,200 ) {
+for ( j =[ 1,200 ]) {
   s = s.."a"..j..", "
 }
 s = s.."b\n"

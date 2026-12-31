@@ -31,14 +31,14 @@ local fun checkhash (t, minimum) {
 }
 
 local a = {}
-for (i = 1, 100) { a[i .. "+"] = true }
-for (i = 1, 100) { a[i .. "+"] = null }
-for (i = 1, 100) {
+for (i =[ 1, 100]) { a[i .. "+"] = true }
+for (i =[ 1, 100]) { a[i .. "+"] = null }
+for (i =[ 1, 100]) {
   a[i] = i
   assert(#a == i)
 }
 checkhash(a, 100)
-for (i = 5, 95) { a[i] = null }
+for (i =[ 5, 95]) { a[i] = null }
 assert(countentries(a) == 9)
 checkhash(a)
 a[129] = 1
@@ -56,7 +56,7 @@ do {
 
 do {
   local t = table.create(100)
-  for (i = 1, 100) {
+  for (i =[ 1, 100]) {
     t[#t + 1] = true
     assert(#t == i)
   }
@@ -89,8 +89,8 @@ assert(next({[math.mininteger] = 10}) == math.mininteger)
 -- Deleted entries and fresh insertions must keep the hash usable.
 do {
   local t = {}
-  for (i = 1, 2**11 - 1) { t[i .. ""] = true }
-  for (i = 1, 1e5) {
+  for (i =[ 1, 2**11 - 1]) { t[i .. ""] = true }
+  for (i =[ 1, 1e5]) {
     local key = i .. "."
     t[key] = true
     t[key] = null
@@ -108,7 +108,7 @@ if (T) {
   for (_, n in {0, 1, 2, 3, 7, 16, 31, 100, 257, 1001}) {
     local t = table.create(n)
     checkhash(t, n)
-    for (j = 1, n) { t[j] = j }
+    for (j =[ 1, n]) { t[j] = j }
     assert(#t == n)
     checkhash(t, n)
   }
@@ -130,9 +130,9 @@ do {
   print(string.format(
     "testing length for some random tables (seeds 0X%x:%x)", s1, s2))
   local N = 130
-  for ( i = 1, 1e3 ) {   -- create that many random tables
+  for ( i =[ 1, 1e3 ]) {   -- create that many random tables
     local a = table.create(math.random(N))   -- initiate with random size
-    for ( j = 1, math.random(N) ) {   -- add random number of random entries
+    for ( j =[ 1, math.random(N) ]) {   -- add random number of random entries
       a[math.random(N)] = true
     }
     assert(#a == 0 or a[#a] and not a[#a + 1])
@@ -143,12 +143,12 @@ do {
 do {  print("testing attack on table length")
   local t = {}
   local lim = math.floor(math.log(math.maxinteger, 2)) - 1
-  for ( i = lim, 0, -1 ) {
+  for ( i =[ lim, 0, -1 ]) {
     t[2**i] = true
   }
   assert(t[1 << lim])
   -- next loop should not take forever
-  for ( i = 1, #t ) { }
+  for ( i =[ 1, #t ]) { }
 }
 
 local nofind = {}
@@ -193,7 +193,7 @@ assert(pairs == null and ipairs == null)
 print('+')
 
 a = {}
-for ( i=0,10000 ) {
+for ( i=[0,10000 ]) {
   if ( math.fmod(i,10) != 0 ) {
     a['x'..i] = i
   }
@@ -237,9 +237,9 @@ checknext{1,2,3,4,5,x=1,y=2,z=3}
 
 assert(#{} == 0)
 assert(#{[-1] = 2} == 0)
-for ( i=0,40 ) {
+for ( i=[0,40 ]) {
   local a = {}
-  for ( j=1,i ) { a[j]=j }
+  for ( j=[1,i ]) { a[j]=j }
   assert(#a == i)
 }
 
@@ -262,7 +262,7 @@ table.maxn = null
 
 -- int overflow
 a = {}
-for ( i=0,50 ) { a[2**i] = true }
+for ( i=[0,50 ]) { a[2**i] = true }
 assert(a[#a])
 
 print('+')
@@ -281,7 +281,7 @@ do {    -- testing 'next' with all kinds of keys
     [io.stdin] = 9,                 -- userdata
     [{}] = 10,                      -- table
   }
-  local b = {}; for ( i = 1, 10 ) { b[i] = true }
+  local b = {}; for ( i =[ 1, 10 ]) { b[i] = true }
   for (k, v in a ) {
     assert(b[v]); b[v] = undef
   }
@@ -391,7 +391,7 @@ assert(not pcall(array.insert, [], math.maxinteger, 20))
 print('+')
 
 a = {}
-for ( i=1,1000 ) {
+for ( i=[1,1000 ]) {
   a[i] = i; a[i - 1] = undef
 }
 assert(next(a,null) == 1000 and next(a,1000) == null)
@@ -400,49 +400,49 @@ assert(next({}) == null)
 assert(next({}, null) == null)
 
 for (a, b in {} ) { error"not here" }
-for ( i=1,0 ) { error'not here' }
-for ( i=0,1,-1 ) { error'not here' }
-a = null; for ( i=1,1 ) { assert(not a); a=1 }; assert(a)
-a = null; for ( i=1,1,-1 ) { assert(not a); a=1 }; assert(a)
+for ( i=[1,0 ]) { error'not here' }
+for ( i=[0,1,-1 ]) { error'not here' }
+a = null; for ( i=[1,1 ]) { assert(not a); a=1 }; assert(a)
+a = null; for ( i=[1,1,-1 ]) { assert(not a); a=1 }; assert(a)
 
 do {
   print("testing floats in numeric for")
   local a
   -- integer count
-  a = 0; for ( i=1, 1, 1 ) { a=a+1 }; assert(a==1)
-  a = 0; for ( i=10000, 1e4, -1 ) { a=a+1 }; assert(a==1)
-  a = 0; for ( i=1, 0.99999, 1 ) { a=a+1 }; assert(a==0)
-  a = 0; for ( i=9999, 1e4, -1 ) { a=a+1 }; assert(a==0)
-  a = 0; for ( i=1, 0.99999, -1 ) { a=a+1 }; assert(a==1)
+  a = 0; for ( i=[1, 1, 1 ]) { a=a+1 }; assert(a==1)
+  a = 0; for ( i=[10000, 1e4, -1 ]) { a=a+1 }; assert(a==1)
+  a = 0; for ( i=[1, 0.99999, 1 ]) { a=a+1 }; assert(a==0)
+  a = 0; for ( i=[9999, 1e4, -1 ]) { a=a+1 }; assert(a==0)
+  a = 0; for ( i=[1, 0.99999, -1 ]) { a=a+1 }; assert(a==1)
 
   -- float count
-  a = 0; for ( i=0, 0.999999999, 0.1 ) { a=a+1 }; assert(a==10)
-  a = 0; for ( i=1.0, 1, 1 ) { a=a+1 }; assert(a==1)
-  a = 0; for ( i=-1.5, -1.5, 1 ) { a=a+1 }; assert(a==1)
-  a = 0; for ( i=1e6, 1e6, -1 ) { a=a+1 }; assert(a==1)
-  a = 0; for ( i=1.0, 0.99999, 1 ) { a=a+1 }; assert(a==0)
-  a = 0; for ( i=99999, 1e5, -1.0 ) { a=a+1 }; assert(a==0)
-  a = 0; for ( i=1.0, 0.99999, -1 ) { a=a+1 }; assert(a==1)
+  a = 0; for ( i=[0, 0.999999999, 0.1 ]) { a=a+1 }; assert(a==10)
+  a = 0; for ( i=[1.0, 1, 1 ]) { a=a+1 }; assert(a==1)
+  a = 0; for ( i=[-1.5, -1.5, 1 ]) { a=a+1 }; assert(a==1)
+  a = 0; for ( i=[1e6, 1e6, -1 ]) { a=a+1 }; assert(a==1)
+  a = 0; for ( i=[1.0, 0.99999, 1 ]) { a=a+1 }; assert(a==0)
+  a = 0; for ( i=[99999, 1e5, -1.0 ]) { a=a+1 }; assert(a==0)
+  a = 0; for ( i=[1.0, 0.99999, -1 ]) { a=a+1 }; assert(a==1)
 }
 
 do {  print("testing NaN in numeric for")
   local NaN = 0/0
 
-  for ( i = 1, NaN, 1 ) { error("should not run the loop") }
-  for ( i = 1, NaN, -1 ) { error("should not run the loop") }
-  for ( i = 1.0, NaN ) { error("should not run the loop") }
-  for ( i = 1.0, NaN, -1 ) { error("should not run the loop") }
-  for ( i = NaN, 1 ) { error("should not run the loop") }
-  for ( i = NaN, 1, -1 ) { error("should not run the loop") }
+  for ( i =[ 1, NaN, 1 ]) { error("should not run the loop") }
+  for ( i =[ 1, NaN, -1 ]) { error("should not run the loop") }
+  for ( i =[ 1.0, NaN ]) { error("should not run the loop") }
+  for ( i =[ 1.0, NaN, -1 ]) { error("should not run the loop") }
+  for ( i =[ NaN, 1 ]) { error("should not run the loop") }
+  for ( i =[ NaN, 1, -1 ]) { error("should not run the loop") }
 
   -- NaN is not negative, so the loop must be ascending
   -- (that's somewhat arbitrary)
-  for ( i = 2, 1, NaN ) { error("should not run the loop") }
-  local s = 0; for ( i = 1, 5, NaN ) { s = s + 1 }; assert(s == 1)
+  for ( i =[ 2, 1, NaN ]) { error("should not run the loop") }
+  local s = 0; for ( i =[ 1, 5, NaN ]) { s = s + 1 }; assert(s == 1)
 }
 
 do {   -- attempt to change the control variable
-  local st, msg = load "for (i = 1, 10) { i = 10 }"
+  local st, msg = load "for (i =[ 1, 10]) { i = 10 }"
   assert(not st and string.find(msg, "assign to const variable 'i'"))
 
   local st, msg = load "for (k, v in {}) { k = 10 }"
@@ -450,7 +450,7 @@ do {   -- attempt to change the control variable
 }
 
 -- conversion
-a = 0; for ( i="10","1","-2" ) { a=a+1 }; assert(a==5)
+a = 0; for ( i=["10","1","-2" ]) { a=a+1 }; assert(a==5)
 
 do {  -- checking types
   local c
@@ -459,10 +459,10 @@ do {  -- checking types
     c = c + 1
   }
 
-  c = 0; for ( i = 1.0, 10 ) { checkfloat(i) }
+  c = 0; for ( i =[ 1.0, 10 ]) { checkfloat(i) }
   assert(c == 10)
 
-  c = 0; for ( i = -1, -10, -1.0 ) { checkfloat(i) }
+  c = 0; for ( i =[ -1, -10, -1.0 ]) { checkfloat(i) }
   assert(c == 10)
 
   local fun checkint (i) {
@@ -471,38 +471,38 @@ do {  -- checking types
   }
 
   local m = math.maxinteger
-  c = 0; for ( i = m, m - 10, -1 ) { checkint(i) }
+  c = 0; for ( i =[ m, m - 10, -1 ]) { checkint(i) }
   assert(c == 11)
 
-  c = 0; for ( i = 1, 10.9 ) { checkint(i) }
+  c = 0; for ( i =[ 1, 10.9 ]) { checkint(i) }
   assert(c == 10)
 
-  c = 0; for ( i = 10, 0.001, -1 ) { checkint(i) }
+  c = 0; for ( i =[ 10, 0.001, -1 ]) { checkint(i) }
   assert(c == 10)
 
-  c = 0; for ( i = 1, "10.8" ) { checkint(i) }
+  c = 0; for ( i =[ 1, "10.8" ]) { checkint(i) }
   assert(c == 10)
 
-  c = 0; for ( i = 9, "3.4", -1 ) { checkint(i) }
+  c = 0; for ( i =[ 9, "3.4", -1 ]) { checkint(i) }
   assert(c == 6)
 
-  c = 0; for ( i = 0, " -3.4  ", -1 ) { checkint(i) }
+  c = 0; for ( i =[ 0, " -3.4  ", -1 ]) { checkint(i) }
   assert(c == 4)
 
-  c = 0; for ( i = 100, "96.3", -2 ) { checkint(i) }
+  c = 0; for ( i =[ 100, "96.3", -2 ]) { checkint(i) }
   assert(c == 2)
 
-  c = 0; for ( i = 1, math.huge ) { if ( i > 10 ) { break }; checkint(i) }
+  c = 0; for ( i =[ 1, math.huge ]) { if ( i > 10 ) { break }; checkint(i) }
   assert(c == 10)
 
-  c = 0; for ( i = -1, -math.huge, -1 ) {
+  c = 0; for ( i =[ -1, -math.huge, -1 ]) {
            if ( i < -10 ) { break }; checkint(i)
           }
   assert(c == 10)
 
 
-  for ( i = math.mininteger, -10e100 ) { assert(false) }
-  for ( i = math.maxinteger, 10e100, -1 ) { assert(false) }
+  for ( i =[ math.mininteger, -10e100 ]) { assert(false) }
+  for ( i =[ math.maxinteger, 10e100, -1 ]) { assert(false) }
 
 }
 
@@ -511,7 +511,7 @@ do {   -- testing other strange cases for numeric 'for'
 
   local fun checkfor (from, to, step, t) {
     local c = 0
-    for ( i = from, to, step ) {
+    for ( i =[ from, to, step ]) {
       c = c + 1
       assert(i == t[c])
     }
@@ -539,13 +539,13 @@ do {   -- testing other strange cases for numeric 'for'
 
   local step = maxi // 10
   local c = mini
-  for ( i = mini, maxi, step ) {
+  for ( i =[ mini, maxi, step ]) {
     assert(i == c)
     c = c + step
   }
 
   c = maxi
-  for ( i = maxi, mini, -step ) {
+  for ( i =[ maxi, mini, -step ]) {
     assert(i == c)
     c = c - step
   }
@@ -558,15 +558,15 @@ do {   -- testing other strange cases for numeric 'for'
 
 
 checkerror("'for' step is zero", fun () {
-  for ( i = 1, 10, 0 ) { }
+  for ( i =[ 1, 10, 0 ]) { }
 })
 
 checkerror("'for' step is zero", fun () {
-  for ( i = 1, -10, 0 ) { }
+  for ( i =[ 1, -10, 0 ]) { }
 })
 
 checkerror("'for' step is zero", fun () {
-  for ( i = 1.0, -10, 0.0 ) { }
+  for ( i =[ 1.0, -10, 0.0 ]) { }
 })
 
 collectgarbage()
@@ -575,7 +575,7 @@ collectgarbage()
 -- testing generic 'for'
 
 local fun f (n, p) {
-  local t = array.create(p); for ( i=1,p ) { t[i - 1] = i*10 }
+  local t = array.create(p); for ( i=[1,p ]) { t[i - 1] = i*10 }
   return fun (_, n, ...) {
            assert(select("#", ...) == 0)  -- no extra arguments
            if ( n > 0 ) {

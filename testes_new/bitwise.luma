@@ -121,7 +121,7 @@ fun bit.band (x, y, z, ...) {
   } else {
     local arg = {...}
     local res = x & y & z
-    for ( i = 1, #arg ) { res = res & arg[i] }
+    for ( i =[ 1, #arg ]) { res = res & arg[i] }
     return res & 0xFFFFFFFF
   }
 }
@@ -132,7 +132,7 @@ fun bit.bor (x, y, z, ...) {
   } else {
     local arg = {...}
     local res = x | y | z
-    for ( i = 1, #arg ) { res = res | arg[i] }
+    for ( i =[ 1, #arg ]) { res = res | arg[i] }
     return res & 0xFFFFFFFF
   }
 }
@@ -143,7 +143,7 @@ fun bit.bxor (x, y, z, ...) {
   } else {
     local arg = {...}
     local res = x ^ y ^ z
-    for ( i = 1, #arg ) { res = res ^ arg[i] }
+    for ( i =[ 1, #arg ]) { res = res ^ arg[i] }
     return res & 0xFFFFFFFF
   }
 }
@@ -239,7 +239,7 @@ assert(bit32.lrotate(0x12345678, -8) == 0x78123456)
 assert(bit32.rrotate(0x12345678, 8) == 0x78123456)
 assert(bit32.lrotate(0xaaaaaaaa, 2) == 0xaaaaaaaa)
 assert(bit32.lrotate(0xaaaaaaaa, -2) == 0xaaaaaaaa)
-for ( i = -50, 50 ) {
+for ( i =[ -50, 50 ]) {
   assert(bit32.lrotate(0x89abcdef, i) == bit32.lrotate(0x89abcdef, i%32))
 }
 
@@ -308,7 +308,7 @@ for (_, b in c ) {
 -- for this test, use at most 24 bits (mantissa of a single float)
 c = {0, 1, 2, 3, 10, 0x800000, 0xaaaaaa, 0x555555, 0xffffff, 0x7fffff}
 for (_, b in c ) {
-  for ( i = -40, 40 ) {
+  for ( i =[ -40, 40 ]) {
     local x = bit32.lshift(b, i)
     local y = math.floor(math.fmod(b * 2.0**i, 2.0**32))
     assert(math.fmod(x - y, 2.0**32) == 0)

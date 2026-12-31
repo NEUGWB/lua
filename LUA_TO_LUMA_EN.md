@@ -33,7 +33,7 @@ use `gcc -O2 -std=c89 -DLUA_USE_C89 -o luma onelua.c -lm`. `require` looks for
 | `function f(x) ... end` | `fun f(x) { ... }` | Anonymous, local, and method functions also use `fun`. |
 | `if x then ... elseif y then ... else ... end` | `if (x) { ... } elseif (y) { ... } else { ... }` | Parentheses and braces are required. |
 | `while x do ... end` | `while (x) { ... }` | Parentheses and braces are required. |
-| `for i = 1, 3 do ... end` | `for (i = 1, 3) { ... }` | The range still includes its endpoint. |
+| `for i = 1, 3 do ... end` | `for (i = [1, 3]) { ... }` | Brackets preserve Lua's inclusive endpoint; `for (i = 1, 3)` excludes 3. |
 | `for k, v in pairs(t) do ... end` | `for (k, v in t) { ... }` | Direct table iteration yields key, then value. |
 | `for i, v in ipairs(a) do ... end` | `for (i, v in a) { ... }` | Array indices start at zero, and iteration includes holes. |
 | `do ... end` | `do { ... }` | Scoped block. |

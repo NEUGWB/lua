@@ -180,7 +180,7 @@ do {   -- tail calls x chain of __call
   }
 
   -- build a chain of __call metamethods ending in function 'foo'
-  for ( i = 1, 15 ) {
+  for ( i =[ 1, 15 ]) {
     foo = setmetatable({}, {__call = foo})
   }
 
@@ -195,14 +195,14 @@ print('+')
 do {   print"testing chains of '__call'"
   local N = 15
   local u = array.pack
-  for ( i = 1, N ) {
+  for ( i =[ 1, N ]) {
     u = setmetatable({i}, {__call = u})
   }
 
   local Res = u("a", "b", "c")
 
   assert(#Res == N + 3)
-  for ( i = 1, N ) {
+  for ( i =[ 1, N ]) {
     assert(Res[i - 1][1] == i)
   }
   assert(Res[N] == "a" and Res[N + 1] == "b" and Res[N + 2] == "c")
@@ -213,7 +213,7 @@ do {   print"testing chains of '__call'"
     return n
   }
 
-  for ( i = 0, N ) {
+  for ( i =[ 0, N ]) {
     assert(u() == i)
     u = setmetatable({}, {__call = u})
   }
@@ -237,7 +237,7 @@ do {   -- extraargs in tail calls (bug in 5.5.1)
 
 do {    -- testing chains too long
   local a = {}
-  for ( i = 1, 16 ) {    -- one too many
+  for ( i =[ 1, 16 ]) {    -- one too many
     a = setmetatable({}, {__call = a})
   }
   local status, msg = pcall(a)
@@ -304,7 +304,7 @@ local fun unlpack (t, i) {
 
 local fun equaltab (t1, t2) {
   assert(#t1 == #t2)
-  for ( i = 0, #t1 - 1 ) {
+  for ( i =[ 0, #t1 - 1 ]) {
     assert(t1[i] == t2[i])
   }
 }
@@ -487,12 +487,12 @@ assert(x() == 24)
 do {
   local nup = 200    -- maximum number of local variables
   local prog = ["local a1"]
-  for ( i = 2, nup ) { array.push(prog, ", a" .. i) }
+  for ( i =[ 2, nup ]) { array.push(prog, ", a" .. i) }
   array.push(prog, " = 1")
-  for ( i = 2, nup ) { array.push(prog, ", " .. i) }
+  for ( i =[ 2, nup ]) { array.push(prog, ", " .. i) }
   local sum = 1
   array.push(prog, "; return fun () { return a1")
-  for ( i = 2, nup ) { array.push(prog, " + a" .. i); sum = sum + i }
+  for ( i =[ 2, nup ]) { array.push(prog, " + a" .. i); sum = sum + i }
   array.push(prog, " }")
   prog = array.concat(prog)
   local f = assert(load(prog))()
@@ -501,7 +501,7 @@ do {
   f = load(string.dump(f))   -- main chunk now has many upvalues
   local a = 10
   local h = fun () { return a }
-  for ( i = 1, nup ) {
+  for ( i =[ 1, nup ]) {
     debug.upvaluejoin(f, i, h, 1)
   }
   assert(f() == 10 * nup)
@@ -553,7 +553,7 @@ do {
 
   -- check header
   local t = {string.unpack(headformat, c)}
-  for ( i = 1, #header ) {
+  for ( i =[ 1, #header ]) {
     assert(t[i] == header[i])
   }
 
@@ -564,7 +564,7 @@ do {
   -- will not invalidate the chunk.)
   local headlen = string.packsize(headformat)
   headlen = headlen - string.packsize("n")     -- remove float check
-  for ( i = 0, headlen - 1 ) {
+  for ( i =[ 0, headlen - 1 ]) {
     local s = (i == 0 and "" or string.sub(c, 0, i - 1)) ..
               string.char((string.byte(string.sub(c, i, i)) + 1) & 0xFF) ..
               string.sub(c, i + 1, -1)
@@ -573,7 +573,7 @@ do {
   }
 
   -- loading truncated binary chunks
-  for ( i = 1, #c - 1 ) {
+  for ( i =[ 1, #c - 1 ]) {
     local st, msg = load(string.sub(c, 0, i - 1))
     assert(not st and string.find(msg, "truncated"))
   }

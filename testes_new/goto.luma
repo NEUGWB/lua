@@ -193,18 +193,18 @@ local a = foo()
 assert(#a == 6)
 
 -- all functions share same 'a'
-for ( i = 2, 6 ) {
+for ( i =[ 2, 6 ]) {
   assert(debug.upvalueid(a[1], 1) == debug.upvalueid(a[i], 1))
 }
 
 -- 'b' and 'c' are shared among some of them
-for ( i = 2, 6 ) {
+for ( i =[ 2, 6 ]) {
   -- only a[1] uses external 'b'/'b'
   assert(debug.upvalueid(a[1], 2) != debug.upvalueid(a[i], 2))
   assert(debug.upvalueid(a[1], 3) != debug.upvalueid(a[i], 3))
 }
 
-for ( i = 3, 5, 2 ) {
+for ( i =[ 3, 5, 2 ]) {
   -- inner functions share 'b'/'c' with previous ones
   assert(debug.upvalueid(a[i], 2) == debug.upvalueid(a[i - 1], 2))
   assert(debug.upvalueid(a[i], 3) == debug.upvalueid(a[i - 1], 3))
@@ -214,13 +214,13 @@ for ( i = 3, 5, 2 ) {
 }
 
 -- only external 'd' is shared
-for ( i = 2, 6, 2 ) {
+for ( i =[ 2, 6, 2 ]) {
   assert(debug.upvalueid(a[1], 4) == debug.upvalueid(a[i], 4))
 }
 
 -- internal 'd's are all different
-for ( i = 3, 5, 2 ) {
-  for ( j = 1, 6 ) {
+for ( i =[ 3, 5, 2 ]) {
+  for ( j =[ 1, 6 ]) {
     assert((debug.upvalueid(a[i], 4) == debug.upvalueid(a[j], 4))
       == (i == j))
   }
@@ -389,7 +389,7 @@ do {
 do {   -- Ok to declare hundreds of globals
   global array
   local code = []
-  for ( i = 1, 1000 ) {
+  for ( i =[ 1, 1000 ]) {
     array.push(code, ";global x" .. i)
   }
   array.push(code, "; return x990")
@@ -402,7 +402,7 @@ do {   -- Ok to declare hundreds of globals
 do {   -- mixing lots of global/local declarations
   global array
   local code = []
-  for ( i = 1, 200 ) {
+  for ( i =[ 1, 200 ]) {
     array.push(code, ";global x" .. i)
     array.push(code, ";local y" .. i .. "=" .. (2*i))
   }
@@ -444,7 +444,7 @@ do {
 
   -- to fill constant table
   local code = []
-  for ( i = 1, 300 ) { array.push(code, "'" .. i .. "'") }
+  for ( i =[ 1, 300 ]) { array.push(code, "'" .. i .. "'") }
   code = array.concat(code, ",")
   code = string.format("""
     return fun (_ENV) {

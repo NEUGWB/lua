@@ -184,7 +184,7 @@ do {
 
   -- create a large table
   local t = {}
-  for ( i = 1, lim ) { t[i] = true }
+  for ( i =[ 1, lim ]) { t[i] = true }
   assert(collectgarbage"count" * 1024 > M + lim * string.packsize"j")
 
   -- force collector to "generational major" mode, doing several
@@ -193,7 +193,7 @@ do {
   assert(not T or T.gcquery() == "genmajor")
 
   -- shrink the table
-  for ( i = 1, lim ) { t[i] = null }
+  for ( i =[ 1, lim ]) { t[i] = null }
   t[2 * lim] = true
   assert(collectgarbage"count" < M * 5/4)
 

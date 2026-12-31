@@ -35,7 +35,7 @@ Windows 下可运行 `luma.exe example.luma`。若只想用单文件、ANSI C89
 | `function f(x) ... end` | `fun f(x) { ... }` | 匿名、局部和方法函数也用 `fun`。 |
 | `if x then ... elseif y then ... else ... end` | `if (x) { ... } elseif (y) { ... } else { ... }` | 圆括号和花括号必需。 |
 | `while x do ... end` | `while (x) { ... }` | 同上。 |
-| `for i = 1, 3 do ... end` | `for (i = 1, 3) { ... }` | 范围仍包含终点。 |
+| `for i = 1, 3 do ... end` | `for (i = [1, 3]) { ... }` | 方括号保留闭区间；`for (i = 1, 3)` 不包含 3。 |
 | `for k, v in pairs(t) do ... end` | `for (k, v in t) { ... }` | 直接遍历 table 先给键，再给值。 |
 | `for i, v in ipairs(a) do ... end` | `for (i, v in a) { ... }` | array 下标从 0 开始，也会遍历空洞。 |
 | `do ... end` | `do { ... }` | 作用域块。 |
@@ -43,6 +43,10 @@ Windows 下可运行 `luma.exe example.luma`。若只想用单文件、ANSI C89
 | 无 `continue` | `continue` | 支持 `for`、`while`、`repeat`。 |
 | 无箭头函数 | `x => x * 2`、`(x, y) => x + y` | 单表达式函数，隐式返回。 |
 | 无复合赋值 | `x += 1`、`t.x **= 2` | 算术和位运算均支持；比较运算不支持。 |
+
+数字 `for` 默认不包含终点：`for (i = 0, n) { ... }` 遍历 `0` 到 `n - 1`。
+如需原 Lua 的闭区间，用 `for (i = [0, n]) { ... }`；第三个步长参数也写在
+方括号内。负步长时开区间用 `>`，闭区间用 `>=` 判断终点。
 
 `and`、`or`、`not` 仍可用，也可以写 `&&`、`||`、`!`；短路和返回值
 规则沿用 Lua。长字符串改用 `'''...'''` 或 `"""..."""`，长注释可用

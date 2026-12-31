@@ -21,7 +21,7 @@ repeat {
   if (x < 3) { continue }
   break
 }
-for (i = 0, 3) { assert(callbacks[i]() == i) }
+for (i =[ 0, 3]) { assert(callbacks[i]() == i) }
 
 local closed = 0
 local mt = {__close = fun () { closed = closed + 1 }}

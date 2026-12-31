@@ -1784,15 +1784,18 @@ static void fixforjump (FuncState *fs, int pc, int dest, int back) {
 /*
 ** Generate code for a 'for' loop.
 */
-static void forbody (LexState *ls, int base, int line, int nvars, int isgen) {
+static void forbody (LexState *ls, int base, int line, int nvars,
+                     int isgen, int inclusive) {
   /* forbody -> ')' block */
-  static const OpCode forprep[2] = {OP_FORPREP, OP_TFORPREP};
-  static const OpCode forloop[2] = {OP_FORLOOP, OP_TFORLOOP};
   BlockCnt bl;
   FuncState *fs = ls->fs;
   int prep, endfor;
+  OpCode prepcode = isgen ? OP_TFORPREP :
+                    (inclusive ? OP_FORPREP : OP_FORPREPX);
+  OpCode loopcode = isgen ? OP_TFORLOOP :
+                    (inclusive ? OP_FORLOOP : OP_FORLOOPX);
   checknext(ls, ')');
-  prep = luaK_codeABx(fs, forprep[isgen], base, 0);
+  prep = luaK_codeABx(fs, prepcode, base, 0);
   fs->freereg--;  /* both 'forprep' remove one register from the stack */
   enterblock(fs, &bl, 0);  /* scope for declared variables */
   adjustlocalvars(ls, nvars);
@@ -1805,20 +1808,22 @@ static void forbody (LexState *ls, int base, int line, int nvars, int isgen) {
     luaK_codeABC(fs, OP_TFORCALL, base, 0, nvars);
     luaK_fixline(fs, line);
   }
-  endfor = luaK_codeABx(fs, forloop[isgen], base, 0);
+  endfor = luaK_codeABx(fs, loopcode, base, 0);
   fixforjump(fs, endfor, prep + 1, 1);
   luaK_fixline(fs, line);
 }
 
 
 static void fornum (LexState *ls, TString *varname, int line) {
-  /* fornum -> NAME = exp,exp[,exp] forbody */
+  /* fornum -> NAME = [ '[' ] exp,exp[,exp] [ ']' ] forbody */
   FuncState *fs = ls->fs;
   int base = fs->freereg;
+  int inclusive;
   new_localvarliteral(ls, "(for state)");
   new_localvarliteral(ls, "(for state)");
   new_varkind(ls, varname, RDKCONST);  /* control variable */
   checknext(ls, '=');
+  inclusive = testnext(ls, '[');
   exp1(ls);  /* initial value */
   checknext(ls, ',');
   exp1(ls);  /* limit */
@@ -1828,8 +1833,10 @@ static void fornum (LexState *ls, TString *varname, int line) {
     luaK_int(fs, fs->freereg, 1);
     luaK_reserveregs(fs, 1);
   }
+  if (inclusive)
+    checknext(ls, ']');
   adjustlocalvars(ls, 2);  /* start scope for internal variables */
-  forbody(ls, base, line, 1, 0);
+  forbody(ls, base, line, 1, 0, inclusive);
 }
 
 
@@ -1857,7 +1864,7 @@ static void forlist (LexState *ls, TString *indexname) {
   marktobeclosed(fs);  /* last internal var. must be closed */
   luaK_checkstack(fs, 2);  /* extra space to call iterator */
   luaK_codeABC(fs, OP_ITERPREP, base, 0, 0);
-  forbody(ls, base, line, nvars - 3, 1);
+  forbody(ls, base, line, nvars - 3, 1, 0);
 }
 
 

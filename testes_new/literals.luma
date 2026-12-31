@@ -125,7 +125,7 @@ lexerror("'alo \\z", "<eof>")
 lexerror("""'alo \98""", "<eof>")
 
 -- valid characters in variable names
-for ( i = 0, 255 ) {
+for ( i =[ 0, 255 ]) {
   local s = string.char(i)
   assert(not string.find(s, "[a-zA-Z_]") == not load("global *; " .. s .. "=1", ""))
   assert(not string.find(s, "[a-zA-Z_0-9]") ==

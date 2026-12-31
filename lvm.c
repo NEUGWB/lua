@@ -168,8 +168,9 @@ int luaV_tointeger (const TValue *obj, lua_Integer *p, F2Imod mode) {
 ** gets the integer limit.
 ** (The following explanation assumes a positive step; it is valid for
 ** negative steps mutatis mutandis.)
-** If the limit is an integer or can be converted to an integer,
-** rounding down, that is the limit.
+** For a closed range, round a positive-step limit down. For an open
+** range, round it up and subtract one. Negative steps reverse the
+** rounding and adjustment.
 ** Otherwise, check whether the limit can be converted to a float. If
 ** the float is too large, clip it to LUA_MAXINTEGER.  If the float
 ** is too negative, the loop should not run, because any initial
@@ -179,8 +180,12 @@ int luaV_tointeger (const TValue *obj, lua_Integer *p, F2Imod mode) {
 ** an initial value equal to LUA_MININTEGER.)
 */
 static int forlimit (lua_State *L, lua_Integer init, const TValue *lim,
-                                   lua_Integer *p, lua_Integer step) {
-  if (!luaV_tointeger(lim, p, (step < 0 ? F2Iceil : F2Ifloor))) {
+                                   lua_Integer *p, lua_Integer step,
+                                   int inclusive) {
+  int clipped = 0;
+  F2Imod mode = (step < 0) ? (inclusive ? F2Iceil : F2Ifloor)
+                            : (inclusive ? F2Ifloor : F2Iceil);
+  if (!luaV_tointeger(lim, p, mode)) {
     /* not coercible to in integer */
     lua_Number flim;  /* try to convert to float */
     if (!tonumber(lim, &flim)) /* cannot convert to float? */
@@ -189,19 +194,31 @@ static int forlimit (lua_State *L, lua_Integer init, const TValue *lim,
     if (luai_numlt(0, flim)) {  /* if it is positive, it is too large */
       if (step < 0) return 1;  /* initial value must be less than it */
       *p = LUA_MAXINTEGER;  /* truncate */
+      clipped = 1;
     }
     else if (luai_numgt(0, flim)) {  /* if it is negative, it is too small */
       if (step > 0) return 1;  /* initial value must be greater than it */
       *p = LUA_MININTEGER;  /* truncate */
+      clipped = 1;
     }
     else return 1;  /* limit is NaN (neither 0 nor positive nor negative) */
+  }
+  if (!inclusive && !clipped) {  /* turn the open bound into a closed one */
+    if (step > 0) {
+      if (*p == LUA_MININTEGER) return 1;
+      (*p)--;
+    }
+    else {
+      if (*p == LUA_MAXINTEGER) return 1;
+      (*p)++;
+    }
   }
   return (step > 0 ? init > *p : init < *p);  /* not to run? */
 }
 
 
 /*
-** Prepare a numerical for loop (opcode OP_FORPREP).
+** Prepare a numerical for loop (OP_FORPREP or OP_FORPREPX).
 ** Before execution, stack is as follows:
 **   ra     : initial value
 **   ra + 1 : limit
@@ -212,7 +229,7 @@ static int forlimit (lua_State *L, lua_Integer init, const TValue *lim,
 **   ra + 1 : step
 **   ra + 2 : control variable
 */
-static int forprep (lua_State *L, StkId ra) {
+static int forprep (lua_State *L, StkId ra, int inclusive) {
   TValue *pinit = s2v(ra);
   TValue *plimit = s2v(ra + 1);
   TValue *pstep = s2v(ra + 2);
@@ -222,7 +239,7 @@ static int forprep (lua_State *L, StkId ra) {
     lua_Integer limit;
     if (step == 0)
       luaG_runerror(L, "'for' step is zero");
-    if (forlimit(L, init, plimit, &limit, step))
+    if (forlimit(L, init, plimit, &limit, step, inclusive))
       return 1;  /* skip the loop */
     else {  /* prepare loop counter */
       lua_Unsigned count;
@@ -252,8 +269,9 @@ static int forprep (lua_State *L, StkId ra) {
       luaG_forerror(L, pinit, "initial value");
     if (step == 0)
       luaG_runerror(L, "'for' step is zero");
-    if (!(luai_numge(0, step) ? luai_numge(init, limit)
-                              : luai_numge(limit, init)))
+    if (!(luai_numge(0, step)
+          ? (inclusive ? luai_numge(init, limit) : luai_numgt(init, limit))
+          : (inclusive ? luai_numge(limit, init) : luai_numgt(limit, init))))
       return 1;  /* skip the loop */
     else {
       /* make sure all values are floats */
@@ -271,13 +289,14 @@ static int forprep (lua_State *L, StkId ra) {
 ** true iff the loop must continue. (The integer case is
 ** written inline with opcode OP_FORLOOP, for performance.)
 */
-static int floatforloop (lua_State *L, StkId ra) {
+static int floatforloop (lua_State *L, StkId ra, int inclusive) {
   lua_Number step = fltvalue(s2v(ra + 1));
   lua_Number limit = fltvalue(s2v(ra));
   lua_Number idx = fltvalue(s2v(ra + 2));  /* control variable */
   idx = luai_numadd(L, idx, step);  /* increment index */
-  if (luai_numlt(0, step) ? luai_numle(idx, limit)
-                          : luai_numle(limit, idx)) {
+  if (luai_numlt(0, step)
+      ? (inclusive ? luai_numle(idx, limit) : luai_numlt(idx, limit))
+      : (inclusive ? luai_numle(limit, idx) : luai_numlt(limit, idx))) {
     chgfltvalue(s2v(ra + 2), idx);  /* update control variable */
     return 1;  /* jump back */
   }
@@ -1891,7 +1910,8 @@ void luaV_execute (lua_State *L, CallInfo *ci) {
           goto returning;  /* continue running caller in this frame */
         }
       }
-      vmcase(OP_FORLOOP) {
+      vmcase(OP_FORLOOP)
+      vmcase(OP_FORLOOPX) {
         StkId ra = RA(i);
         if (ttisinteger(s2v(ra + 1))) {  /* integer loop? */
           lua_Unsigned count = l_castS2U(ivalue(s2v(ra)));
@@ -1904,15 +1924,16 @@ void luaV_execute (lua_State *L, CallInfo *ci) {
             pc -= GETARG_Bx(i);  /* jump back */
           }
         }
-        else if (floatforloop(L, ra))  /* float loop */
+        else if (floatforloop(L, ra, GET_OPCODE(i) == OP_FORLOOP))
           pc -= GETARG_Bx(i);  /* jump back */
         updatetrap(ci);  /* allows a signal to break the loop */
         vmbreak;
       }
-      vmcase(OP_FORPREP) {
+      vmcase(OP_FORPREP)
+      vmcase(OP_FORPREPX) {
         StkId ra = RA(i);
         savestate(L, ci);  /* in case of errors */
-        if (forprep(L, ra))
+        if (forprep(L, ra, GET_OPCODE(i) == OP_FORPREP))
           pc += GETARG_Bx(i) + 1;  /* skip the loop */
         vmbreak;
       }

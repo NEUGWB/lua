@@ -100,6 +100,8 @@ static const char *const opnames[] = {
   "EXTRAARG",
   "NEWARRAY",
   "ITERPREP",
+  "FORPREPX",
+  "FORLOOPX",
   NULL
 };
 

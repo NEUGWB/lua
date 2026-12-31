@@ -91,7 +91,7 @@ do {    -- bug since 5.4.0
   -- closes the previous one. (With a large enough N, previous Lua
   -- versions crash in this test.)
   local coro = false
-  for ( i = 1, 1000 ) {
+  for ( i =[ 1, 1000 ]) {
     local previous = coro
     coro = coroutine.create(fun() {
       local cc <close> = setmetatable({}, {__close=fun() {
