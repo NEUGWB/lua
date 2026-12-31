@@ -287,11 +287,11 @@ do {  -- bug in 5.3.1
   io.output(othertempname)
   io.write(string.rep("a", 300), "\n")
   io.close()
-  local t = []; for ( i = 1, 250 ) { t[i - 1] = 1 }
+  local t = []; for ( i = 1, 250 ) { array.push(t, 1) }
   t = [io.lines(othertempname, array.unpack(t))()]
   -- everything ok here
   assert(#t == 250 and t[0] == 'a' and t[#t - 1] == 'a')
-  t[#t] = 1    -- one too many
+  array.push(t, 1)    -- one too many
   checkerr("too many arguments", io.lines, othertempname, array.unpack(t))
   collectgarbage()   -- ensure 'othertempname' is closed
   assert(os.remove(othertempname))

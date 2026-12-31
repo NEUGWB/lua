@@ -26,9 +26,10 @@ local justone = "^" .. utf8.charpattern .. "$"
 -- 't' is the list of codepoints of 's'
 local fun checksyntax (s, t) {
   -- creates a string "return '\u{t[1]}...\u{t[n]}'"
-  local ts = ["return '"]
+  local ts = array.create(#t + 1)
+  ts[0] = "return '"
   for ( i = 1, #t ) { ts[i] = string.format("\\u{%x}", t[i]) }
-  ts[#ts] = "'"
+  array.push(ts, "'")
   ts = array.concat(ts)
   -- its execution should result in 's'
   assert(assert(load(ts))() == s)
@@ -42,7 +43,7 @@ assert(not utf8.offset("alo", -4))
 local fun check (s, t, nonstrict) {
   local l = utf8.len(s, 0, -1, nonstrict)
   assert(#t == l and len(s) == l)
-  local points = []
+  local points = array.create(#t)
   for ( i = 1, #t ) { points[i - 1] = t[i] }
   assert(utf8.char(array.unpack(points)) == s)   -- 't' and 's' are equivalent
 

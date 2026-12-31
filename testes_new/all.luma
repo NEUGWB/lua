@@ -78,7 +78,7 @@ local msgs = []
 global fun Message (m) {
   if ( not _nomsg ) {
     print(m)
-    msgs[#msgs] = string.sub(m, 2, -3)
+    array.push(msgs, string.sub(m, 2, -3))
   }
 }
 

@@ -206,9 +206,10 @@ do {
 
   -- binary search to find stack "size"
   local i, j = 1, (1 << 22)
+  local empty = array.create(j)
   while ( j - i > 1 ) {
     local m = (i + j) // 2
-    if ( pcall(array.unpack, [], 0, m - 1) ) {  -- no stack overflow?
+    if ( pcall(array.unpack, empty, 0, m - 1) ) {  -- no stack overflow?
       i = m
     } else {
       j = m
@@ -230,7 +231,7 @@ do {
     return debug.getlocal(2, -10000) or 2001
   }
 
-  local st, msg = xpcall(fun () { foo(array.unpack([], 0, i - 41)) }, err)
+  local st, msg = xpcall(fun () { foo(array.unpack(empty, 0, i - 41)) }, err)
   assert(not st and msg == 2001)
 }
 

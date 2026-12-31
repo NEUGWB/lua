@@ -390,9 +390,9 @@ do {   -- Ok to declare hundreds of globals
   global array
   local code = []
   for ( i = 1, 1000 ) {
-    code[#code] = ";global x" .. i
+    array.push(code, ";global x" .. i)
   }
-  code[#code] = "; return x990"
+  array.push(code, "; return x990")
   code = array.concat(code)
   _ENV.x990 = 11
   assert(load(code)() == 11)
@@ -403,10 +403,10 @@ do {   -- mixing lots of global/local declarations
   global array
   local code = []
   for ( i = 1, 200 ) {
-    code[#code] = ";global x" .. i
-    code[#code] = ";local y" .. i .. "=" .. (2*i)
+    array.push(code, ";global x" .. i)
+    array.push(code, ";local y" .. i .. "=" .. (2*i))
   }
-  code[#code] = "; return x200 + y200"
+  array.push(code, "; return x200 + y200")
   code = array.concat(code)
   _ENV.x200 = 11
   assert(assert(load(code))() == 2*200 + 11)
@@ -444,7 +444,7 @@ do {
 
   -- to fill constant table
   local code = []
-  for ( i = 1, 300 ) { code[i - 1] = "'" .. i .. "'" }
+  for ( i = 1, 300 ) { array.push(code, "'" .. i .. "'") }
   code = array.concat(code, ",")
   code = string.format("""
     return fun (_ENV) {

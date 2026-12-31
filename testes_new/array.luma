@@ -1,6 +1,7 @@
 local literal = [1, 2, 3]
 assert(type(literal) == "array" and #literal == 3 and
-       literal[0] == 1 and literal[2] == 3 and literal[3] == null)
+       literal[0] == 1 and literal[2] == 3)
+assert(not pcall(fun () { return literal[3] }))
 assert(type({1, 2, 3}) == "table")
 assert(type([]) == "array" and #[] == 0)
 local sparse = [1, null, 3, null]
@@ -41,7 +42,8 @@ assert(#capture(array.unpack(emptyargs)) == 100)
 local a = array.create(2)
 assert(type(a) == "array" and #a == 2)
 assert(rawlen(a) == 2)
-assert(a[0] == null and a[1] == null and a[2] == null)
+assert(a[0] == null and a[1] == null)
+assert(not pcall(fun () { return a[2] }))
 local holes = array.create(4)
 holes[1] = "middle"
 assert(#holes == 4 and holes[0] == null and holes[2] == null and
@@ -53,13 +55,15 @@ assert(#holes == 5 and holes[1] == "value" and holes[4] == null)
 assert(array.remove(holes, 1) == "value" and #holes == 4)
 
 a[0] = "zero"
+array.resize(a, 4)
 a[3] = 4
 assert(#a == 4 and a[0] == "zero" and a[2] == null and a[3] == 4)
 assert(a[3.0] == 4)
 rawset(a, 1, "one")
 assert(rawget(a, 1) == "one")
 rawset(a, 1, null)
-assert(rawget(a, 0) == "zero" and rawget(a, 4) == null)
+assert(rawget(a, 0) == "zero")
+assert(not pcall(rawget, a, 4))
 
 local n = 0
 for (i, v in ipairs(a)) {
@@ -67,6 +71,14 @@ for (i, v in ipairs(a)) {
   assert(i == 0 and v == "zero")
 }
 assert(n == 1)
+local full = [10, 20]
+n = 0
+for (i, v in ipairs(full)) {
+  assert(i == n and v == (n + 1) * 10)
+  n = n + 1
+}
+assert(n == 2)
+for (i, v in ipairs([])) { error("empty array must not iterate") }
 
 local count = 0
 for (i, v in pairs(a)) {
@@ -79,13 +91,17 @@ assert(next(a, 3) == null)
 assert(not pcall(next, a, -1))
 
 array.resize(a, 1)
-assert(#a == 1 and a[3] == null)
+assert(#a == 1 and not pcall(fun () { return a[3] }))
+assert(not pcall(fun () { return a[1] }))  -- slot still has capacity
+assert(not pcall(fun () { a[1] = "hidden" }) and #a == 1)
+assert(not pcall(rawset, a, 1, "hidden") and #a == 1)
+array.resize(a, 4)
 a[3] = "new"
 assert(#a == 4 and a[1] == null and a[3] == "new")
 
 assert(not pcall(fun () { a[-1] = 1 }))
 assert(not pcall(fun () { a["bad"] = 1 }))
-assert(a[-1] == null and a["bad"] == null)
+assert(not pcall(fun () { return a[-1] }) and a["bad"] == null)
 assert(not pcall(array.create, -1))
 
 local seq = array.pack(3, 1, null, 2)
@@ -105,11 +121,11 @@ assert(not pcall(array.insert, seq, 9))
 assert(not pcall(array.insert, seq, 0, 1, 2))
 assert(not pcall(array.remove, seq, 5))
 assert(not pcall(array.remove, seq, -1))
-assert(array.remove(array.create()) == null)
+assert(not pcall(array.remove, array.create()))
 assert(#array.create() == 0)
 
 local tail = []
-assert(array.last(tail) == null and array.pop(tail) == null)
+assert(not pcall(array.last, tail) and not pcall(array.pop, tail))
 array.insert(tail, 0, 5)
 assert(#tail == 1 and tail:pop() == 5)
 assert(select("#", array.push(tail, 10)) == 0)
@@ -117,7 +133,7 @@ tail:push(null)
 assert(#tail == 2 and tail:last() == null)
 assert(tail:pop() == null and #tail == 1)
 assert(tail:last() == 10 and tail:pop() == 10 and #tail == 0)
-assert(tail:last() == null and tail:pop() == null)
+assert(not pcall(array.last, tail) and not pcall(array.pop, tail))
 assert(not pcall(array.push, tail))
 assert(not pcall(array.push, tail, 1, 2))
 assert(not pcall(array.pop, tail, 1))
@@ -137,7 +153,7 @@ assert(tostring(cycle) == "[<cycle>]")
 local moved = array.pack("a", "b", "c")
 assert(array.move(moved, 0, 1, 1) == moved)
 assert(#moved == 3 and moved[0] == "a" and moved[1] == "a" and moved[2] == "b")
-local target = array.create()
+local target = array.create(4)
 assert(array.move(moved, 1, 2, 2, target) == target)
 assert(#target == 4 and target[0] == null and target[2] == "a" and target[3] == "b")
 assert(array.move(moved, 1, 2, 0) == moved)
@@ -152,7 +168,7 @@ assert(array.concat(sorted, ",") == "1,2,3,4")
 local methods = [3, 1, 2]
 assert(getmetatable(methods).__index == array)
 assert(methods.sort == array.sort and rawget(methods, "sort") == null)
-assert(methods.missing == null and methods[3] == null)
+assert(methods.missing == null and not pcall(fun () { return methods[3] }))
 assert(not pcall(fun () { methods.sort = array.sort }))
 methods:sort()
 assert(methods:concat(",") == "1,2,3")
@@ -163,7 +179,7 @@ assert(methods:resize(4) == methods and methods[3] == null)
 assert(methods:move(0, 1, 1) == methods and methods[2] == 2)
 local first, second = methods:unpack(0, 1)
 assert(first == 1 and second == 1)
-assert(methods[3] == null and rawget(methods, 3) == null)
+assert(methods[3] == null and not pcall(rawget, methods, 4))
 local two = [2, 1]
 array.sort(two)
 assert(two[0] == 1 and two[1] == 2)
@@ -207,6 +223,7 @@ assert(weak[1] == null)
 local keyed = {[a] = "array key"}
 assert(keyed[a] == "array key")
 
+array.resize(a, 201)
 for (i = 1, 200) {
   a[i] = {value = i}
 }
@@ -217,6 +234,7 @@ for (i = 1, 200) {
 
 collectgarbage("generational")
 collectgarbage("collect")
+array.resize(a, 301)
 a[201] = {value = 201}
 collectgarbage("collect")
 assert(a[201].value == 201)

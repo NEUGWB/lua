@@ -487,13 +487,13 @@ assert(x() == 24)
 do {
   local nup = 200    -- maximum number of local variables
   local prog = ["local a1"]
-  for ( i = 2, nup ) { prog[#prog] = ", a" .. i }
-  prog[#prog] = " = 1"
-  for ( i = 2, nup ) { prog[#prog] = ", " .. i }
+  for ( i = 2, nup ) { array.push(prog, ", a" .. i) }
+  array.push(prog, " = 1")
+  for ( i = 2, nup ) { array.push(prog, ", " .. i) }
   local sum = 1
-  prog[#prog] = "; return fun () { return a1"
-  for ( i = 2, nup ) { prog[#prog] = " + a" .. i; sum = sum + i }
-  prog[#prog] = " }"
+  array.push(prog, "; return fun () { return a1")
+  for ( i = 2, nup ) { array.push(prog, " + a" .. i); sum = sum + i }
+  array.push(prog, " }")
   prog = array.concat(prog)
   local f = assert(load(prog))()
   assert(f() == sum)

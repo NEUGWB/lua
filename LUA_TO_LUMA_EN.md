@@ -81,9 +81,10 @@ local packed = array.pack(1, null) -- retains a trailing hole, unlike a plain ta
 assert(#packed == 2)
 ```
 
-Arrays have dynamic lengths. Writing a larger non-negative integer index
-grows the array, leaving holes in between. Assigning `null` does not shorten
-it; use `array.resize(a, n)` to change the length explicitly. `pairs(a)`
+Arrays have dynamic lengths, but ordinary indexed reads and writes must stay
+within `[0, #a - 1]`; either raises an error outside that range. Use
+`array.resize(a, n)` or `array.push`/`array.insert` to grow an array.
+Assigning `null` does not shorten it. `pairs(a)`
 visits holes, while `ipairs(a)` stops at the first hole. Array methods are
 provided through the type's `__index`, so `a:sort()` works. Ordinary code
 cannot assign a metatable to an individual array. `tostring(a)` displays
@@ -149,14 +150,14 @@ static int make_numbers (lua_State *L) {
 | `luaL_arrayinsert(L, idx, pos)` | Insert and pop the top value at `pos`, shifting later slots right. |
 | `luaL_arraypush(L, idx)` | Append and pop the top value. |
 | `luaL_arrayremove(L, idx, pos)` | Remove a slot, shift later slots left, and push the removed value (possibly nil). |
-| `luaL_arraypop(L, idx)` / `luaL_arraylast(L, idx)` | Remove-and-push / only push the last value; both push nil if empty. |
-| `luaL_arraymove(L, fromidx, f, e, t, toidx)` | Copy the inclusive source range `[f, e]` to the destination starting at `t`; stack unchanged. |
+| `luaL_arraypop(L, idx)` / `luaL_arraylast(L, idx)` | Remove-and-push / only push the last value; both raise an error if empty. |
+| `luaL_arraymove(L, fromidx, f, e, t, toidx)` | Copy the inclusive source range `[f, e]` to the destination starting at `t`; both ranges must fit in existing lengths; stack unchanged. |
 | `luaL_arraysort(L, idx, comp)` | Sort in place; stack unchanged. `comp == 0` uses default `<`; otherwise pass the stack index of a comparison function. |
 
 `idx`, `fromidx`, and `toidx` are **C stack indices**, not array element
 indices. A C function's first argument is still at stack index `1`; only
-array elements start at `0`. Reading a hole returns nil. Writing beyond the
-end grows the array; writing a negative index raises an error. Use the
+array elements start at `0`. Reading a hole returns nil. Reading or writing
+outside the array length raises an error, regardless of spare capacity. Use the
 auxiliary APIs for insertions, removals, moves, and sorting to preserve array
 length and hole semantics. See [ARRAY.md](ARRAY.md) and
 [testes/array_c.c](testes/array_c.c) for boundary cases and more examples.

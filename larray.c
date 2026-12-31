@@ -57,31 +57,28 @@ void luaA_resize (lua_State *L, Array *a, lua_Unsigned n) {
 }
 
 
-lu_byte luaA_geti (Array *a, lua_Integer key, TValue *res) {
-  if (key >= 0 && l_castS2U(key) < a->len) {
-    setobj(cast(lua_State *, NULL), res, &a->values[key]);
-    return ttypetag(res);
-  }
-  return LUA_VNIL;
+lu_byte luaA_geti (lua_State *L, Array *a, lua_Integer key, TValue *res) {
+  if (key < 0 || l_castS2U(key) >= a->len)
+    luaG_runerror(L, "array index out of bounds");
+  setobj(L, res, &a->values[key]);
+  return ttypetag(res);
 }
 
 
-lu_byte luaA_get (Array *a, const TValue *key, TValue *res) {
+lu_byte luaA_get (lua_State *L, Array *a, const TValue *key, TValue *res) {
   lua_Integer i;
   if (ttisinteger(key))
-    return luaA_geti(a, ivalue(key), res);
+    return luaA_geti(L, a, ivalue(key), res);
   if (ttisfloat(key) && luaV_flttointeger(fltvalue(key), &i, F2Ieq))
-    return luaA_geti(a, i, res);
+    return luaA_geti(L, a, i, res);
   return LUA_VNIL;
 }
 
 
 void luaA_seti (lua_State *L, Array *a, lua_Integer key,
                 const TValue *value) {
-  if (key < 0)
-    luaG_runerror(L, "array index must be a non-negative integer");
-  if (l_castS2U(key) >= a->len)
-    luaA_resize(L, a, l_castS2U(key) + 1);
+  if (key < 0 || l_castS2U(key) >= a->len)
+    luaG_runerror(L, "array index out of bounds");
   setobj(L, &a->values[key], value);
   luaC_barrierback(L, obj2gco(a), value);
 }

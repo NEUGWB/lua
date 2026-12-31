@@ -354,7 +354,7 @@ local fun test (a) {
   assert(array.remove(a, 0) == 20)
   assert(array.remove(a, 0) == 40)
   assert(array.remove(a, 0) == 50)
-  assert(array.remove(a) == null and #a == 0)
+  assert(#a == 0 and not pcall(array.remove, a))
   assert(not pcall(array.remove, a, 0))
 }
 
@@ -372,7 +372,7 @@ assert(array.remove(a, 0) == 'c')
 assert(array.remove(a, 0) == 'd')
 assert(array.remove(a, 0) == 'a')
 assert(array.remove(a, 0) == 'b')
-assert(array.remove(a) == null and #a == 0)
+assert(#a == 0 and not pcall(array.remove, a))
 
 a = [10, 20, 30, 40]
 assert(not pcall(array.remove, a, #a))
@@ -578,7 +578,7 @@ collectgarbage()
 -- testing generic 'for'
 
 local fun f (n, p) {
-  local t = []; for ( i=1,p ) { t[i - 1] = i*10 }
+  local t = array.create(p); for ( i=1,p ) { t[i - 1] = i*10 }
   return fun (_, n, ...) {
            assert(select("#", ...) == 0)  -- no extra arguments
            if ( n > 0 ) {

@@ -10,7 +10,8 @@ local args = capture(1, null, 3, null) -- length 4, trailing hole retained
 
 local a = array.create(2)    -- length 2, both positions are holes
 a[0] = "first"
-a[3] = "fourth"            -- grows to length 4; a[2] is null
+array.resize(a, 4)          -- explicitly grows; a[2] is null
+a[3] = "fourth"
 print(type(a), #a, a[3])    -- array  4  fourth
 array.resize(a, 1)          -- truncates to length 1
 
@@ -24,9 +25,10 @@ a:sort()                  -- same as array.sort(a)
 ```
 
 Array indices start at 0, so a length-`n` array has indices `0` through
-`n - 1`. Writes require a non-negative integer, including a
-floating point value exactly equal to an integer. Reading an absent index
-returns `null`. An array can contain holes (`null`) at any position within its
+`n - 1`. Integer reads and writes outside this range raise an error, even if
+the array has enough allocated capacity. Writes require an integer, including
+a floating point value exactly equal to an integer. An array can contain
+holes (`null`) at any position within its
 length; `array.create(n)` creates `n` holes. Assigning `null` does not shorten
 the array; use `array.resize(a, n)` to change its length explicitly. `pairs` visits every
 index, including those with `null` values. `ipairs` stops at the first `null`
@@ -55,7 +57,7 @@ comments such as `--[[comment]]` and `--[=[comment]=]` also remain valid.
 arguments; `pos` may be any integer in `[0, #a]`. Use `array.push(a, value)`
 to append instead of the former two-argument `array.insert(a, value)` form.
 `array.pop(a)` removes and returns the last slot; `array.last(a)` reads it
-without changing the array. Both return `null` on an empty array. Pushing or
+without changing the array. Both raise an error on an empty array. Pushing or
 inserting `null` still grows the length by one and creates a hole.
 
 The array library also provides `remove`, `move`, `concat`, `pack`, `unpack`,
@@ -68,8 +70,8 @@ exposes only `table.create`.
 As with string methods, an array type metatable has `__index = array`, so
 `a:sort()`, `a:insert(pos, value)`, `a:push(value)`, and the other array
 operations can be called as methods. `array.create` and `array.pack` remain
-constructors and are best called on the library. Numeric reads, including
-holes and out-of-range indices, still return `null`; method lookup does not
+constructors and are best called on the library. In-range holes read as
+`null`; out-of-range integer reads raise an error. Method lookup does not
 create array fields.
 `tostring(a)` shows a bracketed representation such as `[1, "x", null]`.
 Nested arrays are formatted recursively; a cycle appears as `<cycle>` and
@@ -96,7 +98,7 @@ static int make_sample (lua_State *L) {
   lua_pushinteger(L, 42);
   lua_seti(L, -2, 0);        /* pops 42; slot 0 is now 42 */
   lua_pushstring(L, "last");
-  lua_rawseti(L, -2, 4);     /* pops string; length grows to 5 */
+  lua_rawseti(L, -2, 2);     /* pops string; slot 2 is now "last" */
   return 1;                 /* return the array on top of the stack */
 }
 
@@ -112,22 +114,22 @@ static int edit_sample (lua_State *L) {
   luaL_arrayinsert(L, 1, 0);  /* consumes 42, shifts slots, grows length */
   luaL_arrayremove(L, 1, 1);  /* pushes removed value, even if nil */
   lua_pop(L, 1);
+  lua_arrayresize(L, 1, 4);
   luaL_arraymove(L, 1, 0, 1, 2, 1);  /* copy [0..1] to [2..3] */
-  luaL_arraysort(L, 1, 0);   /* sort in place; 0 means default order */
   return 0;
 }
 ```
 
 `lua_createarray(L, n)` pushes an array of length `n` filled with holes.
-Indices are `0` through `n - 1`. Writing at index `n` or higher grows the
-length to `index + 1` and leaves skipped positions as holes. Writing a nil
-value leaves a hole without shortening the array. Use `lua_arrayresize(L,
+Indices are `0` through `n - 1`. Reads and writes outside that range raise
+an error; they never grow the array. Writing a nil value leaves a hole without
+shortening the array. Use `lua_arrayresize(L,
 idx, n)` to grow or shrink it explicitly; growing adds holes and shrinking
 discards the removed values. The array stays at the same stack index.
 
-Both get functions push a value and return its type. A hole or an index
-outside the length returns `LUA_TNIL`; reading a negative index also returns
-`LUA_TNIL`. Both set functions pop the value and reject negative indices.
+Both get functions push a value and return its type. An in-range hole returns
+`LUA_TNIL`; an out-of-range integer index raises an error. Both set functions
+pop the value and reject out-of-range indices.
 `lua_next` visits every array index in order, including holes with nil values.
 As in the rest of the C API, the array's **stack index** is separate from its
 zero-based **element index**: a C function's first argument is stack index 1.
@@ -140,16 +142,17 @@ and increases the length by one. Keep the array in a stack slot below the
 value being inserted. `luaL_arraypush(L, idx)` has the same stack effect but
 always appends at `length`. `luaL_arrayremove(L, idx, pos)` removes a slot in
 `[0, length - 1]`, shifts later slots left, shortens the array, and pushes the
-removed value. On an empty array, `pos == -1` pushes nil without changing it.
-`luaL_arraypop(L, idx)` removes the last slot and pushes it, or pushes nil on
-an empty array. `luaL_arraylast(L, idx)` pushes the last slot without changing
-the array, or pushes nil on an empty array.
+removed value. On an empty array, `remove`, `pop`, and `last` all raise an
+error; an in-range hole still yields nil. `luaL_arraypop(L, idx)` removes the
+last slot and pushes it. `luaL_arraylast(L, idx)` pushes the last slot without
+changing the array.
 
 `luaL_arraymove(L, fromidx, f, e, t, toidx)` copies the inclusive range
 `[f, e]` from one array to another starting at `t`. It handles overlapping
-ranges and holes, grows the destination as needed, and leaves the stack
-unchanged. If `e < f`, it copies nothing. Source positions beyond the length
-read as holes. Both `fromidx` and `toidx` must be array stack indices.
+ranges and holes, and leaves the stack unchanged. The entire source and
+destination ranges must already be within their arrays' lengths; use
+`lua_arrayresize` first when needed. If `e < f`, it copies nothing. Both
+`fromidx` and `toidx` must be array stack indices.
 
 `luaL_arraysort(L, idx, comp)` sorts in place and leaves the stack unchanged.
 Pass `0` for `comp` to use the default `<` order, or pass the stack index of

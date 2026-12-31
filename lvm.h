@@ -89,7 +89,7 @@ typedef enum {
 */
 #define luaV_fastgeti(t,k,res,tag) \
   if (ttistable(t)) { luaH_fastgeti(hvalue(t), k, res, tag); } \
-  else if (ttisarray(t)) tag = luaA_geti(avalue(t), k, res); \
+  else if (ttisarray(t)) tag = luaA_geti(L, avalue(t), k, res); \
   else tag = LUA_VNOTABLE
 
 

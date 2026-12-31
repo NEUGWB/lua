@@ -314,7 +314,7 @@ foo()
 foo(print)
 foo(200, 3, 4)
 local a = []
-for ( i = 1, (_soft and 100 or 1000) ) { a[i - 1] = i }
+for ( i = 1, (_soft and 100 or 1000) ) { array.push(a, i) }
 foo(array.unpack(a))
 
 
@@ -455,7 +455,7 @@ do {
   local fun f(...) { return 3, ... }
   local count = 0
   local a = []
-  for ( i = 1, 100 ) { a[i - 1] = i }
+  for ( i = 1, 100 ) { array.push(a, i) }
   debug.sethook(fun () { count = count + 1 }, "", 1)
   local t = [array.unpack(a)]
   assert(#t == 100)

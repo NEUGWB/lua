@@ -76,8 +76,9 @@ local packed = array.pack(1, null) -- 迁移 table.pack 时也能保留末尾空
 assert(#packed == 2)
 ```
 
-array 是动态长度：写入更大的非负整数下标会扩容，中间留下空洞；写入
-`null` 不缩短长度，显式缩放用 `array.resize(a, n)`。`pairs(a)` 会遍历
+array 是动态长度，但普通下标读写必须落在 `[0, #a - 1]` 内；越界会报错，即使底层还有容量。
+需要扩容时使用 `array.resize(a, n)`、`array.push` 或 `array.insert`。写入
+`null` 不缩短长度。`pairs(a)` 会遍历
 空洞，`ipairs(a)` 在首个空洞处停止。array 方法通过类型的 `__index`
 提供，可写 `a:sort()`；普通代码不能给单个 array 改元表。`tostring(a)`
 会展示类似 `[1, "x", null]` 的内容；循环引用显示为 `<cycle>`。
@@ -139,13 +140,13 @@ static int make_numbers (lua_State *L) {
 | `luaL_arrayinsert(L, idx, pos)` | 在 `pos` 插入栈顶值并弹出它；后续元素右移。 |
 | `luaL_arraypush(L, idx)` | 将栈顶值追加到末尾并弹出它。 |
 | `luaL_arrayremove(L, idx, pos)` | 删除该位置并左移后续元素；将被删值（可为 nil）压栈。 |
-| `luaL_arraypop(L, idx)` / `luaL_arraylast(L, idx)` | 前者移除并压入末项，后者只压入末项；空 array 都压入 nil。 |
-| `luaL_arraymove(L, fromidx, f, e, t, toidx)` | 将源 array 的闭区间 `[f, e]` 复制到目标的 `t` 起始位置；栈不变。 |
+| `luaL_arraypop(L, idx)` / `luaL_arraylast(L, idx)` | 前者移除并压入末项，后者只压入末项；空 array 都报错。 |
+| `luaL_arraymove(L, fromidx, f, e, t, toidx)` | 将源 array 的闭区间 `[f, e]` 复制到目标的 `t` 起始位置；源和目标区间都必须在现有长度内，栈不变。 |
 | `luaL_arraysort(L, idx, comp)` | 原地排序，栈不变；`comp == 0` 用默认 `<`，否则传比较函数的栈索引。 |
 
 `idx`、`fromidx`、`toidx` 是 **C 栈索引**，不是 array 元素下标；C 函数
 第一个参数仍位于栈索引 `1`。元素下标才从 `0` 开始。对空洞的读取会
-得到 nil；写入超出末尾会扩容，负下标写入会报错。插入、删除、移动、
+得到 nil；读写越界都会报错，不会自动扩容。插入、删除、移动、
 排序请使用这些辅助 API，以维护 array 的长度和空洞语义。接口边界及
 更多示例见 [ARRAY.md](ARRAY.md) 和 [testes/array_c.c](testes/array_c.c)。
 

@@ -41,7 +41,7 @@ checkerror("position out of bounds", array.insert, a, 5, 1)
 checkerror("position out of bounds", array.remove, a, 3)
 assert(array.move(a, 0, 1, 1) == a)
 assert(a[0] == 10 and a[1] == 10 and a[2] == 20)
-local dest = []
+local dest = array.create(5)
 assert(array.move(a, 0, 2, 2, dest) == dest)
 assert(#dest == 5 and dest[0] == null and dest[2] == 10 and dest[4] == 20)
 

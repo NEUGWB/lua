@@ -771,7 +771,7 @@ LUA_API int lua_rawget (lua_State *L, int idx) {
   if (ttistable(t))
     tag = luaH_get(hvalue(t), s2v(L->top.p - 1), s2v(L->top.p - 1));
   else
-    tag = luaA_get(avalue(t), s2v(L->top.p - 1), s2v(L->top.p - 1));
+    tag = luaA_get(L, avalue(t), s2v(L->top.p - 1), s2v(L->top.p - 1));
   L->top.p--;  /* pop key */
   return finishrawget(L, tag);
 }
@@ -787,7 +787,7 @@ LUA_API int lua_rawgeti (lua_State *L, int idx, lua_Integer n) {
     luaH_fastgeti(hvalue(t), n, s2v(L->top.p), tag);
   }
   else
-    tag = luaA_geti(avalue(t), n, s2v(L->top.p));
+    tag = luaA_geti(L, avalue(t), n, s2v(L->top.p));
   return finishrawget(L, tag);
 }
 

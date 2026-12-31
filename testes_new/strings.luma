@@ -395,9 +395,8 @@ assert(load("return 1\n--comment without ending EOL")() == 1)
 
 
 checkerror("array expected", array.concat, 3)
-checkerror("at index " .. maxi, array.concat, [], " ", maxi, maxi)
--- '%' escapes following minus signal
-checkerror("at index %" .. mini, array.concat, [], " ", mini, mini)
+checkerror("array index out of bounds", array.concat, [], " ", maxi, maxi)
+checkerror("array index out of bounds", array.concat, [], " ", mini, mini)
 assert(array.concat([]) == "")
 assert(array.concat([], 'x') == "")
 assert(array.concat(['\0', '\0\1', '\0\1\2'], '.\0.') == "\0.\0.\0\1.\0.\0\1\2")

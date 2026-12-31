@@ -497,18 +497,18 @@ if ( not _soft ) {
 local lim = _soft and 500 or 12000
 local prog = ["checkstack " .. (lim * 2 + 100) .. "msg", "newtable"]
 for ( i = 1,lim ) {
-  prog[#prog] = "pushnum " .. i
-  prog[#prog] = "pushnum " .. i * 10
+  array.push(prog, "pushnum " .. i)
+  array.push(prog, "pushnum " .. i * 10)
 }
 
-prog[#prog] = "rawgeti R !G"  -- get global table in registry
-prog[#prog] = "insert " .. -(2*lim + 2)
+array.push(prog, "rawgeti R !G")  -- get global table in registry
+array.push(prog, "insert " .. -(2*lim + 2))
 
 for ( i = 1,lim ) {
-  prog[#prog] = "settable " .. -(2*(lim - i + 1) + 1)
+  array.push(prog, "settable " .. -(2*(lim - i + 1) + 1))
 }
 
-prog[#prog] = "return 2"
+array.push(prog, "return 2")
 
 prog = array.concat(prog, ";")
 local g, t = T.testC(prog)
@@ -561,9 +561,9 @@ do {
   local source = []
   local N = 1000
   -- create a somewhat "large" source
-  for ( i = 1, N ) { source[i - 1] = "X = X + 1; " }
+  for ( i = 1, N ) { array.push(source, "X = X + 1; ") }
   -- add a long string to the source
-  source[#source] = string.format("Y = '%s'", string.rep("a", N));
+  array.push(source, string.format("Y = '%s'", string.rep("a", N)))
   source = array.concat(source)
   -- give chunk an explicit name to avoid using source as name
   source = load(source, "name1")
@@ -588,8 +588,8 @@ do {
 
   -- testing debug info in fixed buffers
   source = ["X = 0"]
-  for ( i = 2, 300 ) { source[i - 1] = "X = X + 1" }
-  source[#source] = "X = X + {}"   -- error in last line
+  for ( i = 2, 300 ) { array.push(source, "X = X + 1") }
+  array.push(source, "X = X + {}")   -- error in last line
   source = array.concat(source, "\n")
   source = load(source, "name1")
   source = string.dump(source)

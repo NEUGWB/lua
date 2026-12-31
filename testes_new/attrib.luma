@@ -23,8 +23,8 @@ do {
   -- each with 1-10 repetitions of '?'
   local max = _soft and 100 or 2000
   local t = []
-  for ( i = 1,max ) { t[i - 1] = string.rep("?", i%10 + 1) }
-  t[#t] = ";"    -- empty template
+  for ( i = 1,max ) { array.push(t, string.rep("?", i%10 + 1)) }
+  array.push(t, ";")    -- empty template
   local path = array.concat(t, ";")
   -- use that path in a search
   local s, err = package.searchpath("xuxu", path)
@@ -369,7 +369,7 @@ a[f()], b, a[f()+3] = f(), a, 'x'
 assert(a[10] == 10 and b == a and a[13] == 'x')
 
 do {
-  local f = fun (n) { local x = []; for ( i=1,n ) { x[i - 1]=i };
+  local f = fun (n) { local x = []; for ( i=1,n ) { array.push(x, i) };
                          return array.unpack(x) };
   local a,b,c
   a,b = 0, f(1)

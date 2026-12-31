@@ -804,19 +804,21 @@ if ( rawget(_G, "T") ) {
 
   do {
     -- '__close' vs. return hooks in C functions
-    local trace = []
+    local trace = array.create(16)
+    local trace_next = 0
 
     local fun hook (event) {
-      trace[#trace] = event .. " " .. (debug.getinfo(2).name or "?")
+      trace[trace_next] = event .. " " .. (debug.getinfo(2).name or "?")
+      trace_next += 1
     }
 
     -- create tbc variables to be used by C function
     local x = func2close(fun (_,msg) {
-      trace[#trace] = "x"
+      trace[trace_next] = "x"; trace_next += 1
     })
 
     local y = func2close(fun (_,msg) {
-      trace[#trace] = "y"
+      trace[trace_next] = "y"; trace_next += 1
     })
 
     debug.sethook(hook, "r")
@@ -828,6 +830,7 @@ if ( rawget(_G, "T") ) {
        return 2
     """, x, y)]
     debug.sethook()
+    array.resize(trace, trace_next)
 
     -- hooks ran before return hook from 'testC'
     checktable(trace, ["return sethook", "y", "return ?", "x", "return ?", "return testC"])
@@ -838,15 +841,17 @@ if ( rawget(_G, "T") ) {
 
 
 do {   -- '__close' vs. return hooks in Lua functions
-  local trace = []
+  local trace = array.create(16)
+  local trace_next = 0
 
   local fun hook (event) {
-    trace[#trace] = event .. " " .. debug.getinfo(2).name
+    trace[trace_next] = event .. " " .. debug.getinfo(2).name
+    trace_next += 1
   }
 
   local fun foo (...) {
     local x <close> = func2close(fun (_,msg) {
-      trace[#trace] = "x"
+      trace[trace_next] = "x"; trace_next += 1
     })
 
     local y <close> = func2close(fun (_,msg) {
@@ -858,6 +863,7 @@ do {   -- '__close' vs. return hooks in Lua functions
 
   local t = [foo(10,20,30)]
   debug.sethook()
+  array.resize(trace, trace_next)
   checktable(t, [10, 20, 30])
   checktable(trace, ["return sethook", "return close", "x", "return close", "return foo"])
 }
@@ -868,37 +874,38 @@ print "to-be-closed variables in coroutines"
 do {
   -- yielding inside closing metamethods
 
-  local trace = []
+  local trace = array.create(16)
+  local trace_next = 0
   local co = coroutine.wrap(fun () {
 
-    trace[#trace] = "nowX"
+    trace[trace_next] = "nowX"; trace_next += 1
 
     -- will be closed after 'y'
     local x <close> = func2close(fun (_, msg) {
       assert(msg == null)
-      trace[#trace] = "x1"
+      trace[trace_next] = "x1"; trace_next += 1
       coroutine.yield("x")
-      trace[#trace] = "x2"
+      trace[trace_next] = "x2"; trace_next += 1
     })
 
     return pcall(fun () {
       do {   -- 'z' will be closed first
         local z <close> = func2close(fun (_, msg) {
           assert(msg == null)
-          trace[#trace] = "z1"
+          trace[trace_next] = "z1"; trace_next += 1
           coroutine.yield("z")
-          trace[#trace] = "z2"
+          trace[trace_next] = "z2"; trace_next += 1
         })
       }
 
-      trace[#trace] = "nowY"
+      trace[trace_next] = "nowY"; trace_next += 1
 
       -- will be closed after 'z'
       local y <close> = func2close(fun(_, msg) {
         assert(msg == null)
-        trace[#trace] = "y1"
+        trace[trace_next] = "y1"; trace_next += 1
         coroutine.yield("y")
-        trace[#trace] = "y2"
+        trace[trace_next] = "y2"; trace_next += 1
       })
 
       return 10, 20, 30
@@ -909,6 +916,7 @@ do {
   assert(co() == "y")
   assert(co() == "x")
   checktable([co()], [true, 10, 20, 30])
+  array.resize(trace, trace_next)
   checktable(trace, ["nowX", "z1", "z2", "nowY", "y1", "y2", "x1", "x2"])
 
 }
@@ -968,9 +976,9 @@ do {
   local fun foo () {
     local x <close> = func2close(coroutine.yield)   -- "regular" yield
     local extra <close> = func2close(coroutine.yield)  -- extra yield
-    return array.unpack([], 0, 99)   -- 100 nils
+    return array.unpack(array.create(100))   -- 100 nils
   }
-  check(foo, true, array.unpack([], 0, 99))
+  check(foo, true, array.unpack(array.create(100)))
 
 }
 

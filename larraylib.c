@@ -51,6 +51,7 @@ LUALIB_API void luaL_arrayinsert (lua_State *L, int idx, lua_Integer pos) {
     luaL_error(L, "position out of bounds");
   if (e == LUA_MAXINTEGER)
     luaL_error(L, "array too big");
+  lua_arrayresize(L, idx, cast(lua_Unsigned, e + 1));
   for (i = e; i > pos; i--) {  /* move up elements */
     lua_geti(L, idx, i - 1);
     lua_seti(L, idx, i);
@@ -87,12 +88,6 @@ LUALIB_API void luaL_arrayremove (lua_State *L, int idx, lua_Integer pos) {
   lua_Integer size;
   idx = lua_absindex(L, idx);
   size = array_getn(L, idx);
-  if (size == 0) {
-    if (pos != -1)
-      luaL_error(L, "position out of bounds");
-    lua_pushnil(L);
-    return;
-  }
   if (pos < 0 || pos >= size)
     luaL_error(L, "position out of bounds");
   lua_geti(L, idx, pos);  /* result = a[pos] */
@@ -133,9 +128,8 @@ static int apop (lua_State *L) {
 LUALIB_API void luaL_arraylast (lua_State *L, int idx) {
   lua_Integer size = array_getn(L, idx);
   if (size == 0)
-    lua_pushnil(L);
-  else
-    lua_geti(L, idx, size - 1);
+    luaL_error(L, "position out of bounds");
+  lua_geti(L, idx, size - 1);
 }
 
 
@@ -160,13 +154,13 @@ LUALIB_API void luaL_arraymove (lua_State *L, int fromidx,
   luaL_checktype(L, toidx, LUA_TARRAY);
   if (e >= f) {  /* otherwise, nothing to move */
     lua_Integer n, i;
-    if (f < 0 || t < 0)
+    lua_Integer srclen = array_getn(L, fromidx);
+    lua_Integer dstlen = array_getn(L, toidx);
+    if (f < 0 || e >= srclen || t < 0)
       luaL_error(L, "position out of bounds");
-    if (f == 0 && e == LUA_MAXINTEGER)
-      luaL_error(L, "too many elements to move");
     n = e - f + 1;  /* number of elements to move */
-    if (t > LUA_MAXINTEGER - n + 1)
-      luaL_error(L, "destination wrap around");
+    if (t >= dstlen || n > dstlen - t)
+      luaL_error(L, "position out of bounds");
     if (t > e || t <= f || !lua_rawequal(L, fromidx, toidx)) {
       for (i = 0; i < n; i++) {
         lua_geti(L, fromidx, f + i);

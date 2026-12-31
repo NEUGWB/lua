@@ -110,9 +110,9 @@ do {   -- bug since 5.4.0
   -- create code with a table using more than 256 constants
   local code = ["local x = ["]
   for ( i = 1, 257 ) {
-    code[#code] = i .. ".1,"
+    array.push(code, i .. ".1,")
   }
-  code[#code] = "];"
+  array.push(code, "];")
   code = array.concat(code)
 
   -- add "ret" to the end of that code and checks that

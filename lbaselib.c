@@ -311,6 +311,10 @@ static int ipairsaux (lua_State *L) {
   lua_Integer i = luaL_checkinteger(L, 2);
   i = luaL_intop(+, i, 1);
   lua_pushinteger(L, i);
+  if (lua_isarray(L, 1) && (i < 0 || l_castS2U(i) >= lua_rawlen(L, 1))) {
+    lua_pushnil(L);
+    return 1;  /* end of array */
+  }
   return (lua_geti(L, 1, i) == LUA_TNIL) ? 1 : 2;
 }
 

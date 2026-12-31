@@ -295,7 +295,7 @@ lu_byte luaV_finishget (lua_State *L, const TValue *t, TValue *key,
   const TValue *tm;  /* metamethod */
   for (loop = 0; loop < MAXTAGLOOP; loop++) {
     if (ttisarray(t)) {
-      tag = luaA_get(avalue(t), key, s2v(val));
+      tag = luaA_get(L, avalue(t), key, s2v(val));
       if (!ttisstring(key)) {  /* only string keys can name methods */
         if (tagisempty(tag))
           setnilvalue2s(val);

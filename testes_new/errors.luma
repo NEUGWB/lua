@@ -318,7 +318,7 @@ do {
 
 
 -- tests for field accesses after RK limit
-local t = []
+local t = array.create(1000)
 for ( i = 1, 1000 ) {
   t[i - 1] = "aaa = x" .. i
 }
@@ -610,8 +610,9 @@ if ( not _soft ) {
   })
   assert(msg == 15)
 
+  local a = array.create(1000000)
   local f = fun () {
-    for ( i = 999900, 1000000, 1 ) { array.unpack([], 0, i - 1) }
+    for ( i = 999900, 1000000, 1 ) { array.unpack(a, 0, i - 1) }
   }
   checkerr("too many results", f)
 
