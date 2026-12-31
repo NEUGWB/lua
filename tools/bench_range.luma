@@ -1,0 +1,55 @@
+-- Compare numeric for with the built-in range iterator.
+local count = 10000000
+local rounds = 5
+
+local values = []
+for (i in range(5)) { array.push(values, i) }
+assert(#values == 5 and values[0] == 0 and values[4] == 4)
+values = []
+for (i in range(5, 0, -2)) { array.push(values, i) }
+assert(#values == 3 and values[0] == 5 and values[2] == 1)
+assert(not pcall(range, 0, 5, 0))
+local empty = 0
+for (i in range(3, 3)) { empty += 1 }
+assert(empty == 0)
+values = []
+for (i in range(math.maxinteger, math.mininteger, math.mininteger)) {
+  array.push(values, i)
+}
+assert(#values == 2 and values[0] == math.maxinteger and values[1] == -1)
+
+local fun numeric_sum(n) {
+  local sum = 0
+  for (i = 0, n - 1) { sum += i }
+  return sum
+}
+
+local fun range_sum(n) {
+  local sum = 0
+  for (i in range(n)) { sum += i }
+  return sum
+}
+
+local fun measure(f) {
+  local start = os.clock()
+  local result = 0
+  for (round = 1, rounds) { result += f(count) }
+  return os.clock() - start, result
+}
+
+numeric_sum(1000)
+range_sum(1000)
+
+local numeric_first, numeric_result = measure(numeric_sum)
+local range_first, range_result = measure(range_sum)
+local range_second, range_result2 = measure(range_sum)
+local numeric_second, numeric_result2 = measure(numeric_sum)
+assert(numeric_result == range_result and numeric_result == range_result2)
+assert(numeric_result == numeric_result2)
+local numeric_time = math.min(numeric_first, numeric_second)
+local range_time = math.min(range_first, range_second)
+
+print(string.format("%d iterations x %d rounds", count, rounds))
+print(string.format("numeric for: %.3f s", numeric_time))
+print(string.format("range:       %.3f s", range_time))
+print(string.format("range / numeric: %.2f x", range_time / numeric_time))

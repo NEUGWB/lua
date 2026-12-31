@@ -31,6 +31,13 @@ Blocks use braces. Condition and `for` headers require parentheses:
 | Scoped block | `do { ... }` |
 | Function | `fun name(args) { ... }` |
 
+`range(stop)` and `range(start, stop[, step])` return integer iterators for
+generic `for`. The start is included and the stop is excluded, so
+`for (i in range(#values)) { ... }` visits zero-based array indices.
+The default start is zero, the default step is one, and a zero step is an
+error. Negative steps count down; for example, `range(5, 0, -2)` yields
+`5, 3, 1`.
+
 The same function body syntax applies to local, global, method, and anonymous
 functions. Parentheses and braces in the forms above cannot be omitted.
 Expression-bodied functions use `x => x * 2` or `(x, y) => x + y`.
