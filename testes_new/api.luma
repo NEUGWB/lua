@@ -251,8 +251,7 @@ assert(not T.testC("compare LT 1 4, return 1"))
 assert(not T.testC("compare LE 9 1, return 1"))
 assert(not T.testC("compare EQ 9 9, return 1"))
 
-local b = {__lt = fun (a,b) { return a[1] < b[1] },
-           __le = fun (a,b) { return a[1] <= b[1] }}
+local b = {__cmp = fun (a,b) { return a[1] - b[1] }}
 local a1,a3,a4 = setmetatable({1}, b),
                  setmetatable({3}, b),
                  setmetatable({4}, b)
@@ -268,8 +267,7 @@ assert(a == 20 and b == true)
 
 
 do {  -- testing lessthan and lessequal with metamethods
-  local mt = {__lt = fun (a,b) { return a[1] < b[1] },
-              __le = fun (a,b) { return a[1] <= b[1] },
+  local mt = {__cmp = fun (a,b) { return a[1] - b[1] },
               __eq = fun (a,b) { return a[1] == b[1] }}
   local fun O (x) {
     return setmetatable({x}, mt)

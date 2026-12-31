@@ -177,9 +177,9 @@ checkmessage("""
   a = a + 1
 """, "metamethod 'add'")
 checkmessage("""
-  local a = setmetatable({}, {__lt = {}})
+  local a = setmetatable({}, {__cmp = {}})
   a = a > a
-""", "metamethod 'lt'")
+""", "metamethod 'cmp'")
 
 -- tail calls
 checkmessage("local a={}; return a.bbbb(3)", "field 'bbbb'")

@@ -36,8 +36,7 @@ typedef enum {
   TM_SHR,
   TM_UNM,
   TM_BNOT,
-  TM_LT,
-  TM_LE,
+  TM_CMP,
   TM_CONCAT,
   TM_CALL,
   TM_CLOSE,
@@ -92,9 +91,10 @@ LUAI_FUNC void luaT_trybinassocTM (lua_State *L, const TValue *p1,
 LUAI_FUNC void luaT_trybiniTM (lua_State *L, const TValue *p1, lua_Integer i2,
                                int inv, StkId res, TMS event);
 LUAI_FUNC int luaT_callorderTM (lua_State *L, const TValue *p1,
-                                const TValue *p2, TMS event);
+                                const TValue *p2, int le);
 LUAI_FUNC int luaT_callorderiTM (lua_State *L, const TValue *p1, int v2,
-                                 int inv, int isfloat, TMS event);
+                                 int inv, int isfloat, int le);
+LUAI_FUNC int luaT_orderresult (lua_State *L, const TValue *res, int le);
 
 LUAI_FUNC void luaT_adjustvarargs (lua_State *L, struct CallInfo *ci,
                                                  const Proto *p);

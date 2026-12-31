@@ -872,8 +872,7 @@ local fun val(x) {
 
 local mt = {
   __eq = fun(a,b) { coroutine.yield(null, "eq"); return val(a) == val(b) },
-  __lt = fun(a,b) { coroutine.yield(null, "lt"); return val(a) < val(b) },
-  __le = fun(a,b) { coroutine.yield(null, "le"); return a - b <= 0 },
+  __cmp = fun(a,b) { coroutine.yield(null, "cmp"); return a - b },
   __add = fun(a,b) { coroutine.yield(null, "add");
                         return val(a) + val(b) },
   __sub = fun(a,b) { coroutine.yield(null, "sub"); return val(a) - val(b) },
@@ -929,9 +928,9 @@ local fun run (f, t) {
 
 
 assert(run(fun () { if ( (a>=b) ) { return '>=' } else { return '<' } },
-       {"le", "sub"}) == "<")
+       {"cmp", "sub"}) == "<")
 assert(run(fun () { if ( (a<=b) ) { return '<=' } else { return '>' } },
-       {"le", "sub"}) == "<=")
+       {"cmp", "sub"}) == "<=")
 assert(run(fun () { if ( (a==b) ) { return '==' } else { return '~=' } },
        {"eq"}) == "~=")
 
@@ -994,16 +993,12 @@ assert(run(fun() { return "a" .. "b" .. a .. "c" .. c .. b .. "x" },
 
 do {   -- a few more tests for comparison operators
   local mt1 = {
-    __le = fun (a,b) {
+    __cmp = fun (a,b) {
       coroutine.yield(10)
-      return (val(a) <= val(b))
-    },
-    __lt = fun (a,b) {
-      coroutine.yield(10)
-      return val(a) < val(b)
+      return val(a) - val(b)
     },
   }
-  local mt2 = { __lt = mt1.__lt, __le = mt1.__le }
+  local mt2 = { __cmp = mt1.__cmp }
 
   local fun run (f) {
     local co = coroutine.wrap(f)

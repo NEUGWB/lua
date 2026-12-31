@@ -578,7 +578,7 @@ static int lessthanothers (lua_State *L, const TValue *l, const TValue *r) {
   if (ttisstring(l) && ttisstring(r))  /* both are strings? */
     return l_strcmp(tsvalue(l), tsvalue(r)) < 0;
   else
-    return luaT_callorderTM(L, l, r, TM_LT);
+    return luaT_callorderTM(L, l, r, 0);
 }
 
 
@@ -600,7 +600,7 @@ static int lessequalothers (lua_State *L, const TValue *l, const TValue *r) {
   if (ttisstring(l) && ttisstring(r))  /* both are strings? */
     return l_strcmp(tsvalue(l), tsvalue(r)) <= 0;
   else
-    return luaT_callorderTM(L, l, r, TM_LE);
+    return luaT_callorderTM(L, l, r, 1);
 }
 
 
@@ -915,7 +915,10 @@ void luaV_finishOp (lua_State *L) {
     case OP_LTI: case OP_LEI:
     case OP_GTI: case OP_GEI:
     case OP_EQ: {  /* note that 'OP_EQI'/'OP_EQK' cannot yield */
-      int res = !l_isfalse(s2v(L->top.p - 1));
+      int res = (op == OP_EQ)
+                  ? !l_isfalse(s2v(L->top.p - 1))
+                  : luaT_orderresult(L, s2v(L->top.p - 1),
+                      op == OP_LE || op == OP_LEI || op == OP_GEI);
       L->top.p--;
       lua_assert(GET_OPCODE(*ci->u.l.savedpc) == OP_JMP);
       if (res != GETARG_k(inst))  /* condition failed? */
@@ -1111,7 +1114,7 @@ void luaV_finishOp (lua_State *L) {
 ** Order operations with immediate operand. (Immediate operand is
 ** always small enough to have an exact representation as a float.)
 */
-#define op_orderI(L,opi,opf,inv,tm) {  \
+#define op_orderI(L,opi,opf,inv,le) {  \
   TValue *ra = vRA(i); \
   int cond;  \
   int im = GETARG_sB(i);  \
@@ -1124,7 +1127,7 @@ void luaV_finishOp (lua_State *L) {
   }  \
   else {  \
     int isf = GETARG_C(i);  \
-    Protect(cond = luaT_callorderiTM(L, ra, im, inv, isf, tm));  \
+    Protect(cond = luaT_callorderiTM(L, ra, im, inv, isf, le));  \
   }  \
   docondjump(); }
 
@@ -1745,19 +1748,19 @@ void luaV_execute (lua_State *L, CallInfo *ci) {
         vmbreak;
       }
       vmcase(OP_LTI) {
-        op_orderI(L, l_lti, luai_numlt, 0, TM_LT);
+        op_orderI(L, l_lti, luai_numlt, 0, 0);
         vmbreak;
       }
       vmcase(OP_LEI) {
-        op_orderI(L, l_lei, luai_numle, 0, TM_LE);
+        op_orderI(L, l_lei, luai_numle, 0, 1);
         vmbreak;
       }
       vmcase(OP_GTI) {
-        op_orderI(L, l_gti, luai_numgt, 1, TM_LT);
+        op_orderI(L, l_gti, luai_numgt, 1, 0);
         vmbreak;
       }
       vmcase(OP_GEI) {
-        op_orderI(L, l_gei, luai_numge, 1, TM_LE);
+        op_orderI(L, l_gei, luai_numge, 1, 1);
         vmbreak;
       }
       vmcase(OP_TEST) {

@@ -48,6 +48,10 @@ strings use `'''...'''` or `"""..."""`. Long comments can use
 `--'''...'''` or `--"""..."""`; the old `--[[...]]` long-comment form still
 works. See [SYNTAX.md](SYNTAX.md) for the full syntax changes.
 
+For custom ordering, replace `__lt` and `__le` with `__cmp(a, b)`. Return a
+negative number when `a < b`, zero when their order is equal, and a positive
+number when `a > b`. `__eq` remains independent for `==` and `!=`.
+
 ## Tables, arrays, and zero-based positions
 
 Lua tables commonly serve as both maps and sequences. Luma separates them:

@@ -903,7 +903,13 @@ setmetatable(a, {
   __index = f; __add = f; __div = f; __mod = f; __concat = f; __pow = f;
   __mul = f; __idiv = f; __unm = f; __len = f; __sub = f;
   __shl = f; __shr = f; __bor = f; __bxor = f;
-  __eq = f; __le = f; __lt = f; __unm = f; __len = f; __band = f;
+  __eq = f; __cmp = fun () {
+    local info = debug.getinfo(1)
+    assert(info.namewhat == "metamethod")
+    a.op = info.name
+    return -1
+  };
+  __unm = f; __len = f; __band = f;
   __bnot = f;
 })
 
@@ -917,10 +923,10 @@ assert(a + 30000 == "add" and a - 3.0 == "sub" and a * 3.0 == "mul" and
        -a == "unm" and #a == "len" and a & 3 == "band")
 assert(a|3 == "bor" and 3^a == "bxor" and a<<3 == "shl" and a>>1 == "shr")
 assert (a==b and a.op == "eq")
-assert (a>=b and a.op == "le")
-assert ("x">=a and a.op == "le")
-assert (a>b and a.op == "lt")
-assert (a>10 and a.op == "lt")
+assert (a>=b and a.op == "cmp")
+assert ("x">=a and a.op == "cmp")
+assert (a>b and a.op == "cmp")
+assert (a>10 and a.op == "cmp")
 assert(~a == "bnot")
 
 do {   -- testing for-iterator name

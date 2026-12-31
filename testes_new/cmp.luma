@@ -1,0 +1,46 @@
+-- Three-way comparison and independent equality.
+
+local calls = 0
+local mt = {
+  __cmp = fun (a, b) {
+    calls += 1
+    local x = type(a) == "table" and a.v or a
+    local y = type(b) == "table" and b.v or b
+    return x - y
+  },
+  __eq = fun () { return false }
+}
+
+local fun obj(v) { return setmetatable({v = v}, mt) }
+
+local a, b, c = obj(1), obj(2), obj(1)
+assert(a < b and a <= b and not (a > b) and not (a >= b))
+assert(b > a and b >= a and not (b < a) and not (b <= a))
+assert(a <= c and a >= c and not (a < c) and not (a > c))
+assert(a != c and calls > 0)  -- __eq is independent of __cmp
+
+if (T != null) {
+  assert(T.testC("compare LT 2 3; return 1", a, b))
+  assert(T.testC("compare LE 2 3; return 1", a, c))
+  assert(not T.testC("compare LT 2 3; return 1", a, c))
+  assert(not T.testC("compare EQ 2 3; return 1", a, c))
+}
+
+assert(a < 2 and a <= 1 and not (a < 1) and not (a >= 2))
+assert(2 > a and 1 >= a and not (1 > a) and not (2 <= a))
+
+local values = [obj(3), obj(1), obj(2)]
+array.sort(values)
+assert(values[0].v == 1 and values[1].v == 2 and values[2].v == 3)
+
+local old = setmetatable({}, {__lt = fun () { return true },
+                              __le = fun () { return true }})
+assert(not pcall(fun () { return old < old }))
+
+local bad = setmetatable({}, {__cmp = fun () { return true }})
+local ok, err = pcall(fun () { return bad < bad })
+assert(not ok and string.find(err, "'__cmp' must return a number", 0, true))
+
+bad = setmetatable({}, {__cmp = fun () { return 0 / 0 }})
+ok, err = pcall(fun () { return bad <= bad })
+assert(not ok and string.find(err, "'__cmp' must not return NaN", 0, true))

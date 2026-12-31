@@ -79,3 +79,11 @@ For example, `count += 1`, `obj.total *= 2`, and `values[index()] <<= 1`.
 The left-hand table and key are evaluated once, and the old value is read
 before evaluating the right-hand expression. Compound assignment accepts one
 target and one expression. Comparison operators have no assignment forms.
+
+For tables and userdata, `__cmp(a, b)` handles `<`, `<=`, `>`, and `>=`.
+It must return a number: negative if `a < b`, zero if they have the same
+order, or positive if `a > b`. A non-number or NaN is an error. The `>` and
+`>=` operators pass their operands in reverse order, as Lua does for its
+order metamethods. Numeric and string comparisons retain their built-in
+behavior. `__eq` remains separate and controls `==` and `!=`.
+The old `__lt` and `__le` fields are no longer used.

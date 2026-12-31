@@ -42,7 +42,7 @@ void luaT_init (lua_State *L) {
     "__add", "__sub", "__mul", "__mod", "__pow",
     "__div", "__idiv",
     "__band", "__bor", "__bxor", "__shl", "__shr",
-    "__unm", "__bnot", "__lt", "__le",
+    "__unm", "__bnot", "__cmp",
     "__concat", "__call", "__close", "__iter"
   };
   int i;
@@ -194,21 +194,31 @@ void luaT_trybiniTM (lua_State *L, const TValue *p1, lua_Integer i2,
 }
 
 
-/*
-** Calls an order tag method.
-*/
+/* Check the result of '__cmp' and interpret its sign. */
+int luaT_orderresult (lua_State *L, const TValue *res, int le) {
+  lua_Number n;
+  if (l_unlikely(!ttisnumber(res)))
+    luaG_runerror(L, "'__cmp' must return a number");
+  n = nvalue(res);
+  if (l_unlikely(n != n))
+    luaG_runerror(L, "'__cmp' must not return NaN");
+  return (le ? n <= 0 : n < 0);
+}
+
+
+/* Call '__cmp' for an order operation. */
 int luaT_callorderTM (lua_State *L, const TValue *p1, const TValue *p2,
-                      TMS event) {
-  int tag = callbinTM(L, p1, p2, L->top.p, event);  /* try original event */
+                      int le) {
+  int tag = callbinTM(L, p1, p2, L->top.p, TM_CMP);
   if (tag >= 0)  /* found tag method? */
-    return !tagisfalse(tag);
+    return luaT_orderresult(L, s2v(L->top.p), le);
   luaG_ordererror(L, p1, p2);  /* no metamethod found */
   return 0;  /* to avoid warnings */
 }
 
 
 int luaT_callorderiTM (lua_State *L, const TValue *p1, int v2,
-                       int flip, int isfloat, TMS event) {
+                       int flip, int isfloat, int le) {
   TValue aux; const TValue *p2;
   if (isfloat) {
     setfltvalue(&aux, cast_num(v2));
@@ -220,7 +230,7 @@ int luaT_callorderiTM (lua_State *L, const TValue *p1, int v2,
   }
   else
     p2 = &aux;
-  return luaT_callorderTM(L, p1, p2, event);
+  return luaT_callorderTM(L, p1, p2, le);
 }
 
 
