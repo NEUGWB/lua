@@ -2,9 +2,10 @@
 
 Luma is a source-incompatible language based on Lua 5.5.1. It keeps Lua's
 C API and much of its runtime architecture while changing the source syntax,
-adding a separate zero-based `array` type, and making tables hash-only. See
+adding a separate zero-based `array` type, and making tables hash-only. Lua
+users can start with the [Lua-to-Luma quick guide](LUA_TO_LUMA.md); see
 [SYNTAX.md](SYNTAX.md), [ARRAY.md](ARRAY.md), and [STRING.md](STRING.md) for
-the language changes.
+details.
 
 For `.luma` syntax highlighting in VS Code, see the local
 [Luma language extension](editors/vscode-luma/README.md).
