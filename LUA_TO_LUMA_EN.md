@@ -20,7 +20,8 @@ make
 On Windows, run `luma.exe example.luma`. For a single-file ANSI C89 build,
 use `gcc -O2 -std=c89 -DLUA_USE_C89 -o luma onelua.c -lm`. `require` looks for
 `.luma` files by default. Its search-path environment variable is `LUMA_PATH`
-(or the versioned `LUMA_PATH_0_1`), not `LUA_PATH`.
+(or the versioned `LUMA_PATH_0_1`), not `LUA_PATH`. C modules use `LUMA_CPATH`
+and `LUMA_CPATH_0_1`; startup code uses `LUMA_INIT` and `LUMA_INIT_0_1`.
 
 ## Syntax at a glance
 
@@ -34,6 +35,7 @@ use `gcc -O2 -std=c89 -DLUA_USE_C89 -o luma onelua.c -lm`. `require` looks for
 | `if x then ... elseif y then ... else ... end` | `if (x) { ... } elseif (y) { ... } else { ... }` | Parentheses and braces are required. |
 | `while x do ... end` | `while (x) { ... }` | Parentheses and braces are required. |
 | `for i = 1, 3 do ... end` | `for (i = [1, 3]) { ... }` | Brackets preserve Lua's inclusive endpoint; `for (i = 1, 3)` excludes 3. |
+| `for i = 5, 0, -2 do ... end` | `for (i = [5, 0, -2]) { ... }` | The step goes inside the brackets; this visits 5, 3, 1. |
 | `for k, v in pairs(t) do ... end` | `for (k, v in t) { ... }` | Direct table iteration yields key, then value. |
 | `for i, v in ipairs(a) do ... end` | `for (i, v in a) { ... }` | Array indices start at zero, and iteration includes holes. |
 | `do ... end` | `do { ... }` | Scoped block. |
@@ -42,15 +44,25 @@ use `gcc -O2 -std=c89 -DLUA_USE_C89 -o luma onelua.c -lm`. `require` looks for
 | No arrow function | `x => x * 2`, `(x, y) => x + y` | One-expression function with an implicit return. |
 | No compound assignment | `x += 1`, `t.x **= 2` | Arithmetic and bitwise operators are supported; comparison operators are not. |
 
+The plain numeric loop is half-open: `for (i = 0, #a) { ... }` visits every
+index of an array `a`. The bracketed form is inclusive, so
+`for (i = [0, #a - 1]) { ... }` visits the same indices. For a positive step,
+iteration continues while `i < end` or `i <= end`, respectively; negative
+steps use `>` or `>=`. An inclusive endpoint is visited only when the step
+reaches it. A zero step is an error. There is no built-in `range()` iterator;
+use a numeric `for` for integer ranges.
+
 `and`, `or`, and `not` still work; `&&`, `||`, and `!` are alternative
 spellings. Short-circuiting and return-value rules remain Lua-like. Long
 strings use `'''...'''` or `"""..."""`. Long comments can use
 `--'''...'''` or `--"""..."""`; the old `--[[...]]` long-comment form still
-works. See [SYNTAX.md](SYNTAX.md) for the full syntax changes.
+works. Bracketed long strings such as `[[text]]` are gone; `[[1]]` is now a
+nested array literal. See [SYNTAX.md](SYNTAX.md) for the full syntax changes.
 
 For custom ordering, replace `__lt` and `__le` with `__cmp(a, b)`. Return a
 negative number when `a < b`, zero when their order is equal, and a positive
-number when `a > b`. `__eq` remains independent for `==` and `!=`.
+number when `a > b`; a non-number or NaN is an error. `__eq` remains
+independent for `==` and `!=`.
 
 ## Tables, arrays, and zero-based positions
 
@@ -62,13 +74,14 @@ Lua tables commonly serve as both maps and sequences. Luma separates them:
 | Sequence | `{10, 20, 30}` | `[10, 20, 30]`, whose type is `array`. |
 | Sequence indices | `1` through `#t` | `0` through `#a - 1`. |
 | Sequence operations | `table.insert/remove/sort/concat/unpack` | `array.insert/remove/sort/concat/unpack`, plus `push/pop/last/create/resize/move/pack`. |
+| Preserve trailing nil arguments | `table.pack(...)` | `array.pack(...)` or `[...]` inside a vararg function. |
 
 `{10, 20, 30}` is **still a table** in Luma. Its list fields still start at
 key `1`; it does not become an array automatically. When migrating code that
 needs sequence semantics, switch to brackets and review every position
 argument and returned position. `table.create(n)` reserves hash capacity; it
 does not create a sequence of length `n`. The `table` library no longer
-provides sequence functions such as `insert` or `sort`.
+provides sequence functions such as `insert` or `sort`, or `table.pack`.
 
 ```luma
 local a = array.create(3)     -- length 3; all three slots are holes
@@ -84,6 +97,8 @@ local fun collect(...) { return [...] }
 local args = collect(1, null) -- length 2; a trailing hole counts
 local packed = array.pack(1, null) -- retains a trailing hole, unlike a plain table
 assert(#packed == 2)
+local nested = [[1]]          -- an array containing an array
+assert(nested[0][0] == 1)
 ```
 
 Arrays have dynamic lengths, but ordinary indexed reads and writes must stay
@@ -99,11 +114,17 @@ cannot assign a metatable to an individual array. `tostring(a)` displays
 contents such as `[1, "x", null]`; cycles appear as `<cycle>`. See
 [ARRAY.md](ARRAY.md) for details.
 
+Arrays compare lexicographically with `<`, `<=`, `>`, and `>=`: the first
+different element decides, and a shorter equal prefix sorts first. A hole
+sorts before a non-hole value. Array `==` still tests identity, so two
+separately created arrays with equal contents are not equal.
+
 String and UTF-8 library position arguments and returned positions are also
 **zero-based**. For example, `string.sub("abc", 0, 1) == "ab"` and
 `string.find("abc", "b") == 1`. Negative positions still count backward from
-the end; `-1` means the final byte. Strings are not directly indexable as
-`s[i]`. See [STRING.md](STRING.md).
+the end; `-1` means the final byte. Pattern position captures (`()`) are also
+zero-based. Strings are not directly indexable as `s[i]`. See
+[STRING.md](STRING.md).
 
 ## Globals
 

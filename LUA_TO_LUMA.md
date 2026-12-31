@@ -2,10 +2,6 @@
 
 [English version](LUA_TO_LUMA_EN.md)
 
-自定义顺序比较改用 `__cmp(a, b)`，替代 `__lt` 和 `__le`。返回负数表示
-`a < b`，零表示顺序相同，正数表示 `a > b`；返回非数字或 NaN 会报错。
-`__eq` 仍独立控制 `==` 和 `!=`。
-
 Luma 基于 Lua 5.5.1，但源码语法已不兼容 Lua。运行时和 C API 大体沿用
 Lua；主要变化是独立的 `array` 类型、0 起点的位置，以及更明确的全局写入。
 已有 Lua 文件需要修改后保存为 `.luma`，不能只改后缀。
@@ -22,7 +18,9 @@ make
 Windows 下可运行 `luma.exe example.luma`。若只想用单文件、ANSI C89
 构建，可使用 `gcc -O2 -std=c89 -DLUA_USE_C89 -o luma onelua.c -lm`。
 `require` 默认查找 `.luma` 文件；对应的搜索路径环境变量是 `LUMA_PATH`
-（以及版本化的 `LUMA_PATH_0_1`），不是 `LUA_PATH`。
+（以及版本化的 `LUMA_PATH_0_1`），不是 `LUA_PATH`。C 模块使用
+`LUMA_CPATH` 和 `LUMA_CPATH_0_1`；启动代码使用 `LUMA_INIT` 和
+`LUMA_INIT_0_1`。
 
 ## 语法对照
 
@@ -36,6 +34,7 @@ Windows 下可运行 `luma.exe example.luma`。若只想用单文件、ANSI C89
 | `if x then ... elseif y then ... else ... end` | `if (x) { ... } elseif (y) { ... } else { ... }` | 圆括号和花括号必需。 |
 | `while x do ... end` | `while (x) { ... }` | 同上。 |
 | `for i = 1, 3 do ... end` | `for (i = [1, 3]) { ... }` | 方括号保留闭区间；`for (i = 1, 3)` 不包含 3。 |
+| `for i = 5, 0, -2 do ... end` | `for (i = [5, 0, -2]) { ... }` | 步长写在方括号内；依次得到 5、3、1。 |
 | `for k, v in pairs(t) do ... end` | `for (k, v in t) { ... }` | 直接遍历 table 先给键，再给值。 |
 | `for i, v in ipairs(a) do ... end` | `for (i, v in a) { ... }` | array 下标从 0 开始，也会遍历空洞。 |
 | `do ... end` | `do { ... }` | 作用域块。 |
@@ -44,14 +43,21 @@ Windows 下可运行 `luma.exe example.luma`。若只想用单文件、ANSI C89
 | 无箭头函数 | `x => x * 2`、`(x, y) => x + y` | 单表达式函数，隐式返回。 |
 | 无复合赋值 | `x += 1`、`t.x **= 2` | 算术和位运算均支持；比较运算不支持。 |
 
-数字 `for` 默认不包含终点：`for (i = 0, n) { ... }` 遍历 `0` 到 `n - 1`。
-如需原 Lua 的闭区间，用 `for (i = [0, n]) { ... }`；第三个步长参数也写在
-方括号内。负步长时开区间用 `>`，闭区间用 `>=` 判断终点。
+普通数字 `for` 是左闭右开区间：`for (i = 0, #a) { ... }` 遍历 array `a`
+的每个下标。方括号形式包含终点，`for (i = [0, #a - 1]) { ... }` 得到
+相同的下标。正步长分别以 `<` 和 `<=` 判断终点，负步长分别以 `>` 和
+`>=` 判断。闭区间的终点只有恰好走到才会出现；步长为 0 会报错。
+内置的 `range()` 迭代器已移除，整数区间直接用数字 `for`。
 
 `and`、`or`、`not` 仍可用，也可以写 `&&`、`||`、`!`；短路和返回值
 规则沿用 Lua。长字符串改用 `'''...'''` 或 `"""..."""`，长注释可用
 `--'''...'''`、`--"""..."""`；原有的 `--[[...]]` 长注释也仍可用。
+`[[text]]` 形式的长字符串已移除；`[[1]]` 现在是嵌套 array 字面量。
 完整语法见 [SYNTAX.md](SYNTAX.md)。
+
+自定义顺序比较改用 `__cmp(a, b)`，替代 `__lt` 和 `__le`。返回负数表示
+`a < b`，零表示顺序相同，正数表示 `a > b`；返回非数字或 NaN 会报错。
+`__eq` 仍独立控制 `==` 和 `!=`。
 
 ## table、array 和 0 起点
 
@@ -63,11 +69,13 @@ Lua 常用 table 同时充当映射和序列；Luma 将两者分开：
 | 序列 | `{10, 20, 30}` | `[10, 20, 30]`，类型为 `array`。 |
 | 序列下标 | `1` 到 `#t` | `0` 到 `#a - 1`。 |
 | 序列操作 | `table.insert/remove/sort/concat/unpack` | `array.insert/remove/sort/concat/unpack`；另有 `push/pop/last/create/resize/move/pack`。 |
+| 保留末尾 nil 参数 | `table.pack(...)` | `array.pack(...)`，或在变参函数中写 `[...]`。 |
 
 `{10, 20, 30}` 在 Luma 中**仍是 table**，其列表字段仍从键 `1` 开始；
 它不会自动变成 array。迁移需要序列语义的代码时，改成方括号并检查
 每一个位置参数和返回的位置。`table.create(n)` 只预留哈希容量，不会创建
 长度为 `n` 的序列；`table` 库不再提供 `insert`、`sort` 等序列函数。
+`table.pack` 也已移除。
 
 ```luma
 local a = array.create(3)     -- 长度 3，三个位置都是空洞
@@ -83,6 +91,8 @@ local fun collect(...) { return [...] }
 local args = collect(1, null) -- 长度 2，末尾空洞仍计入长度
 local packed = array.pack(1, null) -- 迁移 table.pack 时也能保留末尾空洞
 assert(#packed == 2)
+local nested = [[1]]          -- 包含一个 array 的 array
+assert(nested[0][0] == 1)
 ```
 
 array 是动态长度，但普通下标读写必须落在 `[0, #a - 1]` 内；越界会报错，即使底层还有容量。
@@ -95,9 +105,14 @@ array 是动态长度，但普通下标读写必须落在 `[0, #a - 1]` 内；�
 会展示类似 `[1, "x", null]` 的内容；循环引用显示为 `<cycle>`。
 详见 [ARRAY.md](ARRAY.md)。
 
+array 的 `<`、`<=`、`>`、`>=` 按字典序比较：第一个不同元素决定顺序，
+公共前缀相同时较短的 array 更小。空洞排在非空洞值之前。array 的
+`==` 仍比较对象身份；两个内容相同但分别创建的 array 并不相等。
+
 字符串和 UTF-8 库的位置参数及返回位置也改为 **0 起点**，例如
 `string.sub("abc", 0, 1) == "ab"`、`string.find("abc", "b") == 1`。
-负数位置仍从末尾算，`-1` 是最后一个字节。字符串不能直接写 `s[i]`。
+负数位置仍从末尾算，`-1` 是最后一个字节；模式的位置捕获 `()` 也从
+0 开始。字符串不能直接写 `s[i]`。
 详见 [STRING.md](STRING.md)。
 
 ## 全局变量
