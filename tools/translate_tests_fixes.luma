@@ -3,11 +3,36 @@
 return {
   ["all.lua"] = [
     ["l", "#!../lua", "#!../luma"],
+    ["l", "dofile('main.lua')", "dofile('global_default.lua')\ndofile('main.lua')"],
     ["l", "local version = \"Lua 5.5\"", "local version = \"Luma 0.1\""],
     ["l", "local msgs = {}", "local msgs = []"],
     ["l", "msgs[#msgs+1] = string.sub(m, 3, -3)", "msgs[#msgs] = string.sub(m, 2, -3)"],
     ["l", "T,print,string.format,io.write,assert,type,table.unpack,math.floor", "T,print,string.format,io.write,assert,type,array.unpack,math.floor"],
     ["l", "table.concat(msgs, \"\\n  \")", "array.concat(msgs, \"\\n  \")"],
+  ],
+  ["arrow.lua"] = [
+    ["l", "fun global_arrow_test(x)", "global fun global_arrow_test(x)"],
+  ],
+  ["array.lua"] = [
+    ["l", "assert(array.concat(sorted, \",\") == \"1,2,3,4\")", """assert(array.concat(sorted, ",") == "1,2,3,4")
+local methods = [3, 1, 2]
+assert(getmetatable(methods).__index == array)
+assert(methods.sort == array.sort and rawget(methods, "sort") == null)
+assert(methods.missing == null and methods[3] == null)
+assert(not pcall(fun () { methods.sort = array.sort }))
+methods:sort()
+assert(methods:concat(",") == "1,2,3")
+methods:insert(1, 4)
+assert(#methods == 4 and methods[1] == 4)
+assert(methods:remove(1) == 4 and #methods == 3)
+assert(methods:resize(4) == methods and methods[3] == null)
+assert(methods:move(0, 1, 1) == methods and methods[2] == 2)
+local first, second = methods:unpack(0, 1)
+assert(first == 1 and second == 1)
+assert(methods[3] == null and rawget(methods, 3) == null)"""],
+  ],
+  ["compound.lua"] = [
+    ["l", "compound_global = 4", "global compound_global = 4"],
   ],
   ["api.lua"] = [
     ["l", "local pack = table.pack", "local pack = array.pack"],
@@ -69,6 +94,7 @@ return {
     ["p", 206, "{ \"local y = {0\" }\r\nfor ( i = 1, lim ) { prog[#prog + 1] = i  }\r\nprog[#prog + 1] = \"}\\n\"\r\nprog[#prog + 1] = \"X = y\\n\"\r\nprog[#prog + 1] = (\"assert(X[%d] == %d)\"):format(lim - 1, lim - 2)\r\nprog[#prog + 1] = \"return 0\"\r\nprog = table.concat(prog, \";\")", "[]\nfor ( i = 1, lim ) { prog[#prog] = i }\nprog = \"local y = [0,\" .. array.concat(prog, \",\") .. \"]\\n\" ..\n       \"X = y\\n\" ..\n       (\"assert(X[%d] == %d)\\n\"):format(lim - 1, lim - 1) ..\n       \"return 0\""],
     ["a", "env.X[lim] == lim - 1 and env.X[lim + 1] == lim", "env.X[lim - 1] == lim - 1 and env.X[lim] == lim"],
     ["a", "X[lim] == lim - 1 and X[lim + 1] == lim", "X[lim - 1] == lim - 1 and X[lim] == lim"],
+    ["l", "\"X = y\\n\" ..", "\"global<const> *; global X; X = y\\n\" .."],
   ],
   ["bwcoercion.lua"] = [
     ["l", "strsub(mtname, 3)", "strsub(mtname, 2)"],
@@ -95,6 +121,8 @@ return {
     ["l", "local res = {assert(load(code))()}", "local res = [assert(load(code))()]"],
     ["l", "res[254] == 10", "res[253] == 10"],
     ["p", 14730, "ction () return str end,\r\n      function () return str end,\r\n      function () return str end", " () { return str },\r\n      fun () { return str },\r\n      fun () { return str }"],
+    ["l", "-- a comment\\0\\0\\0\\n  x = 10 +", "-- a comment\\0\\0\\0\\n  global x; x = 10 +"],
+    ["l", "load(\"x = 1; return x\")", "load(\"global x; x = 1; return x\")"],
   ],
   ["code.lua"] = [
     ["l", "local fun checkKlist (func, list) {", "local fun listlen (t) {\n  local n = 0\n  while (t[n + 1] != null) { n += 1 }\n  return n\n}\n\nlocal fun listarray (t) {\n  local a = []\n  for (i = 1, listlen(t)) { a[i - 1] = t[i] }\n  return a\n}\n\nlocal fun checkKlist (func, list) {"],
@@ -120,6 +148,7 @@ return {
     ["p", 6535, "ction ( a , b , c , d , e )\r\n  local x = a >= b or c or ( d and e ) or nil\r\n  return x\r\nend", " ( a , b , c , d , e ) {\r\n  local x = a >= b or c or ( d and e ) or null\r\n  return x\r\n}"],
     ["p", 8633, "%s then IX = true end\r\n    return %s\r\n\"\"\"\r\n} else {\r\n  basiccases[4][1] = \"k10\"   -- constant 10\r\n\r\n  prog = \"\"\"\r\n    local k10 <const> = 10\r\n    if %s then IX = true end", "( %s ) { IX = true }\r\n    return %s\r\n\"\"\"\r\n} else {\r\n  basiccases[4][1] = \"k10\"   -- constant 10\r\n\r\n  prog = \"\"\"\r\n    local k10 <const> = 10\r\n    if ( %s ) { IX = true }"],
     ["l", "{\"nil\", null}", "{\"null\", null}"],
+    ["l", "load(string.format(prog, s, s), \"\")", "load(\"global IX;\" .. string.format(prog, s, s), \"\")"],
   ],
   ["coroutine.lua"] = [
     ["l", "for ( i = 1, #t1 )", "for ( i = 0, #t1 - 1 )"],
@@ -174,6 +203,10 @@ return {
     ["l", "tr[4] == l.currentline+2", "tr[3] == l.currentline+2"],
     ["l", "table.insert(t, 2, \"'f'\")", "for (i = #t + 1, 3, -1) { t[i] = t[i - 1] }; t[2] = \"'f'\""],
     ["p", 25919, "ction () local x; return a end\r\nn, v = debug.getupvalue(f, 1)\r\nassert(n == \"(no name)\" and v == 12)\r\nassert(debug.setupvalue(f, 1, 13) == \"(no name)\")\r\nassert(a == 13)\r\n\r\nlocal t = debug.getinfo(f)\r\nassert(t.name == nil and t.linedefined > 0 and\r\n       t.lastlinedefined == t.linedefined and\r\n       t.short_src == \"?\")\r\nassert(debug.getinfo(1).currentline == -1)\r\n\r\nt = debug.getinfo(f, \"L\").activelines\r\nassert(next(t) == nil)    -- active lines are empty\r\n\r\n-- dump/load a function without debug info\r\nf = load(string.dump(f))\r\n\r\nt = debug.getinfo(f)\r\nassert(t.name == nil and t.linedefined > 0 and\r\n       t.lastlinedefined == t.linedefined and\r\n       t.short_src == \"?\")\r\nassert(debug.getinfo(1).currentline == -1)\r\n\r\nreturn a\r\n\"\"\"\r\n\r\n\r\n-- load 'prog' without debug info\r\nlocal f = assert(load(string.dump(load(prog), true)))\r\n\r\nassert(f() == 13)\r\n\r\ndo {   -- bug in 5.4.0: line hooks in stripped code\r\n  local fun foo () {\r\n    local a = 1\r\n    local b = 2\r\n    return b\r\n  }\r\n\r\n  local s = load(string.dump(foo, true))\r\n  local line = true\r\n  debug.sethook(fun (e, l) {\r\n    assert(e == \"line\")\r\n    line = l\r\n  }, \"l\")\r\n  assert(s() == 2); debug.sethook(null)\r\n  assert(line == null)  -- hook called without debug info for 1st instruction\r\n}\r\n\r\ndo {   -- tests for 'source' in binary dumps\r\n  local prog = \"\"\"\r\n    return function (x)\r\n      return function (y) \r\n        return x + y\r\n      end\r\n    end", " () { local x; return a }\r\nn, v = debug.getupvalue(f, 1)\r\nassert(n == \"(no name)\" and v == 12)\r\nassert(debug.setupvalue(f, 1, 13) == \"(no name)\")\r\nassert(a == 13)\r\n\r\nlocal t = debug.getinfo(f)\r\nassert(t.name == null and t.linedefined > 0 and\r\n       t.lastlinedefined == t.linedefined and\r\n       t.short_src == \"?\")\r\nassert(debug.getinfo(1).currentline == -1)\r\n\r\nt = debug.getinfo(f, \"L\").activelines\r\nassert(next(t) == null)    -- active lines are empty\r\n\r\n-- dump/load a function without debug info\r\nf = load(string.dump(f))\r\n\r\nt = debug.getinfo(f)\r\nassert(t.name == null and t.linedefined > 0 and\r\n       t.lastlinedefined == t.linedefined and\r\n       t.short_src == \"?\")\r\nassert(debug.getinfo(1).currentline == -1)\r\n\r\nreturn a\r\n\"\"\"\r\n\r\n\r\n-- load 'prog' without debug info\r\nlocal f = assert(load(string.dump(load(prog), true)))\r\n\r\nassert(f() == 13)\r\n\r\ndo {   -- bug in 5.4.0: line hooks in stripped code\r\n  local fun foo () {\r\n    local a = 1\r\n    local b = 2\r\n    return b\r\n  }\r\n\r\n  local s = load(string.dump(foo, true))\r\n  local line = true\r\n  debug.sethook(fun (e, l) {\r\n    assert(e == \"line\")\r\n    line = l\r\n  }, \"l\")\r\n  assert(s() == 2); debug.sethook(null)\r\n  assert(line == null)  -- hook called without debug info for 1st instruction\r\n}\r\n\r\ndo {   -- tests for 'source' in binary dumps\r\n  local prog = \"\"\"\r\n    return fun (x) {\r\n      return fun (y) { \r\n        return x + y\r\n      }\r\n    }"],
+    ["l", "debug.sethook(f,\"l\"); load(s)(); debug.sethook()", "debug.sethook(f,\"l\"); load(\"global *;\" .. s)(); debug.sethook()"],
+    ["l", "local a = \"fun f () {}\"", "local a = \"global *; fun f () {}\""],
+    ["l", "dostring(\"XX = 12\")", "dostring(\"global XX; XX = 12\")"],
+    ["l", "load(\"a='joao'+1\")", "load(\"global a; a='joao'+1\")"],
   ],
   ["errors.lua"] = [
     ["l", "assert(string.find(msg, pt))", "assert(string.find(msg, pt), msg .. \" / \" .. pt)"],
@@ -210,6 +243,12 @@ return {
     ["l", "\"function fooC () return b+c\"", "\"fun fooC () { return b+c\""],
     ["l", "\"\\nend  end end\"", "\"\\n}  } }\""],
     ["l", "s = \"\\nfunction foo ()\\n  local \"", "s = \"\\nfun foo () {\\n  local \""],
+    ["l", "::A:: a = 1", "::A:: _ENV.a = 1"],
+    ["l", "    a = 1\r\n    goto A", "    _ENV.a = 1\r\n    goto A"],
+    ["l", "local f, msg = load(s)", "local f, msg = load(\"global *; \" .. s)"],
+    ["l", "local err,msg = pcall(load(s))", "local err,msg = pcall(load(\"global *; \" .. s))"],
+    ["l", "return init .. string.rep(rep, n) .. close .. string.rep(repc, n)", "return \"global *; \" .. init .. string.rep(rep, n) .. close .. string.rep(repc, n)"],
+    ["a", "local a,b = load(s)", "local a,b = load(\"global *;\" .. s)"],
   ],
   ["events.lua"] = [
     ["l", "table.unpack{'a', 1}", "array.unpack(['a', 1])"],
@@ -227,9 +266,14 @@ return {
     ["p", 23521, "do", "if ( not _port )"],
     ["l", "do {   -- testing mktime returning -1", "if ( not _port ) {   -- testing mktime returning -1"],
     ["p", 16947, "...) then a = 15; return b, c, d\r\n    else return _ENV\r\n    end", " (...) ) { a = 15; return b, c, d\r\n    } else { return _ENV\r\n    }"],
+    ["l", "io.write\"a = 10 + 34\\na = 2*a\\na = -a\\n\"", "io.write\"global a; a = 10 + 34\\na = 2*a\\na = -a\\n\""],
+    ["l", "io.write\"\"\"\r\nlocal y", "io.write\"\"\"\r\nglobal X\r\nlocal y"],
+    ["l", "string.format(\"X2 = %q\\n-- comment without ending EOS\"", "string.format(\"global X2; X2 = %q\\n-- comment without ending EOS\""],
+    ["l", "  f:write\"\"\"\r\n    if ( (...) )", "  f:write\"\"\"\r\n    global *; if ( (...) )"],
   ],
   ["gc.lua"] = [
     ["l", "function temp(a) return 'a%d' end", "fun temp(a) { return 'a%d' }"],
+    ["l", "fun temp(a) { return 'a%d' }", "global temp; fun temp(a) { return 'a%d' }"],
     ["l", "___Glob = {u}   -- avoid object being collected before program end", "___Glob = [u]   -- avoid object being collected before program end"],
     ["l", "table.insert(___Glob, setmetatable({i}, mt))", "array.insert(___Glob, setmetatable({i}, mt))"],
   ],
@@ -245,6 +289,7 @@ return {
     ["l", "table.unpack{1, 2, 3, 6, 5}", "array.unpack([1, 2, 3, 6, 5])"],
     ["a", "global table", "global array"],
     ["p", 10379, "ction (_ENV)\r\n      local dummy = {%s}  -- fill initial positions in constant table,\r\n      -- so that initialization must use registers for global names\r\n      global a, b, c = 10, 20, 30\r\n    end", " (_ENV) {\r\n      local dummy = {%s}  -- fill initial positions in constant table,\r\n      -- so that initialization must use registers for global names\r\n      global a, b, c = 10, 20, 30\r\n    }"],
+    ["l", "load(\"global = 1; return global\")()", "load(\"global *; global = 1; return global\")()"],
   ],
   ["heavy.lua"] = [
     ["a", "\"while true do \" .. s .. \"end\"", "\"while (true) { \" .. s .. \"}\""],
@@ -259,6 +304,10 @@ return {
     ["p", 5466, "[[\"this is a 'string' with several 'quotes'\"]]\r\nlocal a2 = \"'quotes'\"\r\n\r\nassert(string.find(a1, a2) == 34)\r\nprint('+')\r\n\r\na1 = [==[temp = [[an arbitrary value]]; ]==]\r\nassert(load(a1))()\r\nassert(temp == 'an arbitrary value')\r\n_G.temp = nil\r\n-- long strings --\r\nlocal b = \"001234567890123456789012345678901234567891234567890123456789012345678901234567890012345678901234567890123456789012345678912345678901234567890123456789012345678900123456789012345678901234567890123456789123456789012345678901234567890123456789001234567890123456789012345678901234567891234567890123456789012345678901234567890012345678901234567890123456789012345678912345678901234567890123456789012345678900123456789012345678901234567890123456789123456789012345678901234567890123456789001234567890123456789012345678901234567891234567890123456789012345678901234567890012345678901234567890123456789012345678912345678901234567890123456789012345678900123456789012345678901234567890123456789123456789012345678901234567890123456789001234567890123456789012345678901234567891234567890123456789012345678901234567890012345678901234567890123456789012345678912345678901234567890123456789012345678900123456789012345678901234567890123456789123456789012345678901234567890123456789\"\r\nassert(string.len(b) == 960)\r\nprint('+')\r\n\r\nlocal a = [[00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n]]\r\nassert(string.len(a) == 1863)\r\nassert(string.sub(a, 1, 40) == string.sub(b, 1, 40))\r\nx = 1\r\n\"\"\"\r\n\r", "'''\"this is a 'string' with several 'quotes'\"'''\r\nlocal a2 = \"'quotes'\"\r\n\r\nassert(string.find(a1, a2) == 33)\r\nprint('+')\r\n\r\na1 = '''temp = \"an arbitrary value\"; '''\r\nassert(load(a1))()\r\nassert(temp == 'an arbitrary value')\r\n_G.temp = null\r\n-- long strings --\r\nlocal b = \"001234567890123456789012345678901234567891234567890123456789012345678901234567890012345678901234567890123456789012345678912345678901234567890123456789012345678900123456789012345678901234567890123456789123456789012345678901234567890123456789001234567890123456789012345678901234567891234567890123456789012345678901234567890012345678901234567890123456789012345678912345678901234567890123456789012345678900123456789012345678901234567890123456789123456789012345678901234567890123456789001234567890123456789012345678901234567891234567890123456789012345678901234567890012345678901234567890123456789012345678912345678901234567890123456789012345678900123456789012345678901234567890123456789123456789012345678901234567890123456789001234567890123456789012345678901234567891234567890123456789012345678901234567890012345678901234567890123456789012345678912345678901234567890123456789012345678900123456789012345678901234567890123456789123456789012345678901234567890123456789\"\r\nassert(string.len(b) == 960)\r\nprint('+')\r\n\r\nlocal a = '''00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n00123456789012345678901234567890123456789123456789012345678901234567890123456789\r\n'''\r\nassert(string.len(a) == 1863)\r\nassert(string.sub(a, 0, 39) == string.sub(b, 0, 39))\r\nx = 1\r\n\"\"\"\n"],
     ["p", 9679, "[=[\r\nhi\r\n]=]", "'''\r\nhi\r\n'''"],
     ["l", "load(\"return [====[\\n\"..s..\"]====]\", \"\")", "load(\"return '''\\n\"..s..\"'''\", \"\")"],
+    ["l", "local fun dostring (x) { return assert(load(x), \"\")() }", "local fun dostring (x) { return assert(load(\"global *;\" .. x), \"\")() }"],
+    ["l", "load(s .. \"=1\", \"\")", "load(\"global *; \" .. s .. \"=1\", \"\")"],
+    ["l", "load(\"a\" .. s .. \"1 = 1\", \"\")", "load(\"global *; a\" .. s .. \"1 = 1\", \"\")"],
+    ["l", "assert(load(a1))()", "assert(load(\"global temp; \" .. a1))()"],
   ],
   ["locals.lua"] = [
     ["a", "2^%s", "2**%s"],
@@ -283,6 +332,11 @@ return {
     ["l", "checktable({co()}, {true, 10, 20, 30})", "checktable([co()], [true, 10, 20, 30])"],
     ["p", 21058, "\r\n       {\"return sethook\", \"y\", \"return ?\", \"x\", \"return ?\", \"return testC\"})\r\n    -- results are correct\r\n    checktable(t, {10, 20})\r\n  }\r\n}\r\n\r\n\r\ndo {   -- '__close' vs. return hooks in Lua functions\r\n  local trace = []\r\n\r\n  local fun hook (event) {\r\n    trace[#trace] = event .. \" \" .. debug.getinfo(2).name\r\n  }\r\n\r\n  local fun foo (...) {\r\n    local x <close> = func2close(fun (_,msg) {\r\n      trace[#trace] = \"x\"\r\n    })\r\n\r\n    local y <close> = func2close(fun (_,msg) {\r\n      debug.sethook(hook, \"r\")\r\n    })\r\n\r\n    return ...\r\n  }\r\n\r\n  local t = [foo(10,20,30)]\r\n  debug.sethook()\r\n  checktable(t, {10, 20, 30})\r\n  checktable(trace,\r\n    {\"return sethook\", \"return close\", \"x\", \"return close\", \"return foo\"})\r\n}\r\n\r\n\r\nprint \"to-be-closed variables in coroutines\"\r\n\r\ndo {\r\n  -- yielding inside closing metamethods\r\n\r\n  local trace = []\r\n  local co = coroutine.wrap(fun () {\r\n\r\n    trace[#trace] = \"nowX\"\r\n\r\n    -- will be closed after 'y'\r\n    local x <close> = func2close(fun (_, msg) {\r\n      assert(msg == null)\r\n      trace[#trace] = \"x1\"\r\n      coroutine.yield(\"x\")\r\n      trace[#trace] = \"x2\"\r\n    })\r\n\r\n    return pcall(fun () {\r\n      do {   -- 'z' will be closed first\r\n        local z <close> = func2close(fun (_, msg) {\r\n          assert(msg == null)\r\n          trace[#trace] = \"z1\"\r\n          coroutine.yield(\"z\")\r\n          trace[#trace] = \"z2\"\r\n        })\r\n      }\r\n\r\n      trace[#trace] = \"nowY\"\r\n\r\n      -- will be closed after 'z'\r\n      local y <close> = func2close(fun(_, msg) {\r\n        assert(msg == null)\r\n        trace[#trace] = \"y1\"\r\n        coroutine.yield(\"y\")\r\n        trace[#trace] = \"y2\"\r\n      })\r\n\r\n      return 10, 20, 30\r\n    })\r\n  })\r\n\r\n  assert(co() == \"z\")\r\n  assert(co() == \"y\")\r\n  assert(co() == \"x\")\r\n  checktable([co()], [true, 10, 20, 30])\r\n  checktable(trace, {\"nowX\", \"z1\", \"z2\", \"nowY\", \"y1\", \"y2\", \"x1\", \"x2\"}", " [\"return sethook\", \"y\", \"return ?\", \"x\", \"return ?\", \"return testC\"])\r\n    -- results are correct\r\n    checktable(t, [10, 20])\r\n  }\r\n}\r\n\r\n\r\ndo {   -- '__close' vs. return hooks in Lua functions\r\n  local trace = []\r\n\r\n  local fun hook (event) {\r\n    trace[#trace] = event .. \" \" .. debug.getinfo(2).name\r\n  }\r\n\r\n  local fun foo (...) {\r\n    local x <close> = func2close(fun (_,msg) {\r\n      trace[#trace] = \"x\"\r\n    })\r\n\r\n    local y <close> = func2close(fun (_,msg) {\r\n      debug.sethook(hook, \"r\")\r\n    })\r\n\r\n    return ...\r\n  }\r\n\r\n  local t = [foo(10,20,30)]\r\n  debug.sethook()\r\n  checktable(t, [10, 20, 30])\r\n  checktable(trace, [\"return sethook\", \"return close\", \"x\", \"return close\", \"return foo\"])\r\n}\r\n\r\n\r\nprint \"to-be-closed variables in coroutines\"\r\n\r\ndo {\r\n  -- yielding inside closing metamethods\r\n\r\n  local trace = []\r\n  local co = coroutine.wrap(fun () {\r\n\r\n    trace[#trace] = \"nowX\"\r\n\r\n    -- will be closed after 'y'\r\n    local x <close> = func2close(fun (_, msg) {\r\n      assert(msg == null)\r\n      trace[#trace] = \"x1\"\r\n      coroutine.yield(\"x\")\r\n      trace[#trace] = \"x2\"\r\n    })\r\n\r\n    return pcall(fun () {\r\n      do {   -- 'z' will be closed first\r\n        local z <close> = func2close(fun (_, msg) {\r\n          assert(msg == null)\r\n          trace[#trace] = \"z1\"\r\n          coroutine.yield(\"z\")\r\n          trace[#trace] = \"z2\"\r\n        })\r\n      }\r\n\r\n      trace[#trace] = \"nowY\"\r\n\r\n      -- will be closed after 'z'\r\n      local y <close> = func2close(fun(_, msg) {\r\n        assert(msg == null)\r\n        trace[#trace] = \"y1\"\r\n        coroutine.yield(\"y\")\r\n        trace[#trace] = \"y2\"\r\n      })\r\n\r\n      return 10, 20, 30\r\n    })\r\n  })\r\n\r\n  assert(co() == \"z\")\r\n  assert(co() == \"y\")\r\n  assert(co() == \"x\")\r\n  checktable([co()], [true, 10, 20, 30])\r\n  checktable(trace, [\"nowX\", \"z1\", \"z2\", \"nowY\", \"y1\", \"y2\", \"x1\", \"x2\"]"],
     ["l", "for ( i = 1, #t1 ) {", "for ( i = 0, #t1 - 1 ) {"],
+    ["l", "load\"a=3\"", "load\"global a; a=3\""],
+    ["l", "load(\"a = 3\", null, null, c)", "load(\"global a; a = 3\", null, null, c)"],
+    ["l", "fun foo() { a = 20; z = 32; }", "local fun foo() { a = 20; z = 32; }"],
+    ["l", "fun foo() { a = 20; z = fun () { var1 = 12; }  }", "local fun foo() { a = 20; z = fun () { var1 = 12; }  }"],
+    ["l", "local a, var1 <const> = 10;", "global z; local a, var1 <const> = 10;"],
   ],
   ["math.lua"] = [
     ["a", "2.0^%d", "2.0**%d"],
@@ -343,6 +397,7 @@ return {
     ["l", "\"abc\\0efg\", \"%\\0\") == 4", "\"abc\\0efg\", \"%\\0\") == 3"],
     ["l", "\"abc\\0\\0\",\"\\0.\") == 4", "\"abc\\0\\0\",\"\\0.\") == 3"],
     ["l", "\"x\\0\\0abc\\0a.\") == 4", "\"x\\0\\0abc\\0a.\") == 3"],
+    ["l", "local fun dostring (s) { return load(s, \"\")() or \"\" }", "local fun dostring (s) { return load(\"global *;\" .. s, \"\")() or \"\" }"],
   ],
   ["strings.lua"] = [
     ["l", "\"123456789\",2,4", "\"123456789\",1,3"],
@@ -452,5 +507,6 @@ return {
   ],
   ["verybig.lua"] = [
     ["p", 2537, "ction b:xxx (a,b) return a+b end\r\nassert(b:xxx(10, 12) == 22)   -- pushself with non-constant index\r\nb[\"xxx\"] = undef\r\n\r\nlocal s = 0; local n=0\r\nfor a,b in pairs(b) do s=s+b; n=n+1 end\r\n-- with 32-bit floats, exact value of 's' depends on summation order\r\nassert(81800000.0 < s and s < 81860000 and n == 70001)\r\n\r\na = nil; b = nil\r\nprint'+'\r\n\r\nlocal function f(x) b=x end\r\n\r\na = f{$3$} or 10\r\n\r\nassert(a==10)\r\nassert(b[1] == \"a10\" and b[2] == 5 and b[#b-1] == \"a50009\")\r\n\r\n\r\nfunction xxxx (x) return b[x] end\r\n\r\nassert(xxxx(3) == \"a11\")\r\n\r\na = nil; b=nil\r\nxxxx = ni", " b:xxx (a,b) { return a+b }\r\nassert(b:xxx(10, 12) == 22)   -- pushself with non-constant index\r\nb[\"xxx\"] = undef\r\n\r\nlocal s = 0; local n=0\r\nfor ( a,b in pairs(b) ) { s=s+b; n=n+1 }\r\n-- with 32-bit floats, exact value of 's' depends on summation order\r\nassert(81800000.0 < s and s < 81860000 and n == 70001)\r\n\r\na = null; b = null\r\nprint'+'\r\n\r\nlocal fun f(x) { b=x }\r\n\r\na = f([$3$]) or 10\r\n\r\nassert(a==10)\r\nassert(b[0] == \"a10\" and b[1] == 5 and b[#b-2] == \"a50009\")\r\n\r\n\r\nfun xxxx (x) { return b[x] }\r\n\r\nassert(xxxx(2) == \"a11\")\r\n\r\na = null; b=null\r\nxxxx = nul"],
+    ["l", "fun xxxx (x) { return b[x] }", "global *; fun xxxx (x) { return b[x] }"],
   ],
 }

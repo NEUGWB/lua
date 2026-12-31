@@ -81,8 +81,8 @@ local fun getenv (f) {
 }
 
 -- test for global table of loaded chunks
-assert(getenv(load"a=3") == _G)
-local c = {}; local f = load("a = 3", null, null, c)
+assert(getenv(load"global a; a=3") == _G)
+local c = {}; local f = load("global a; a = 3", null, null, c)
 assert(getenv(f) == c)
 assert(c.a == null)
 f()
@@ -205,12 +205,12 @@ do {   print("testing local constants")
 
   checkro("z", """
     local a, z <const>, b = 10;
-    fun foo() { a = 20; z = 32; }
+    local fun foo() { a = 20; z = 32; }
   """)
 
   checkro("var1", """
-    local a, var1 <const> = 10;
-    fun foo() { a = 20; z = fun () { var1 = 12; }  }
+    global z; local a, var1 <const> = 10;
+    local fun foo() { a = 20; z = fun () { var1 = 12; }  }
   """)
 
   checkro("var1", """

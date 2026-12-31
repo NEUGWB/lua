@@ -8,7 +8,7 @@ global <const> *
 local debug = require "debug"
 
 
-local fun dostring (x) { return assert(load(x), "")() }
+local fun dostring (x) { return assert(load("global *;" .. x), "")() }
 
 dostring("x \v\f = \t\r 'a\0a' \v\f\f")
 assert(x == 'a\0a' and string.len(x) == 3)
@@ -127,9 +127,9 @@ lexerror("""'alo \98""", "<eof>")
 -- valid characters in variable names
 for ( i = 0, 255 ) {
   local s = string.char(i)
-  assert(not string.find(s, "[a-zA-Z_]") == not load(s .. "=1", ""))
+  assert(not string.find(s, "[a-zA-Z_]") == not load("global *; " .. s .. "=1", ""))
   assert(not string.find(s, "[a-zA-Z_0-9]") ==
-         not load("a" .. s .. "1 = 1", ""))
+         not load("global *; a" .. s .. "1 = 1", ""))
 }
 
 
@@ -168,7 +168,7 @@ assert(string.find(a1, a2) == 33)
 print('+')
 
 a1 = '''temp = "an arbitrary value"; '''
-assert(load(a1))()
+assert(load("global temp; " .. a1))()
 assert(temp == 'an arbitrary value')
 _G.temp = null
 -- long strings --

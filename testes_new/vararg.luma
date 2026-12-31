@@ -1,6 +1,6 @@
 -- $Id: testes/vararg.lua $
 -- See Copyright Notice in file lua.h
-
+global *
 print('testing vararg')
 
 local fun f (a, ...t) {

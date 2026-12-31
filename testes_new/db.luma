@@ -1,6 +1,6 @@
 -- $Id: testes/db.lua $
 -- See Copyright Notice in file lua.h
-
+global *
 -- testing debug library
 
 local debug = require "debug"
@@ -24,7 +24,7 @@ local fun test (s, l, p) {     -- this must be line 19
     if ( p ) { print(l, line) }
     assert(l == line, "wrong trace!! expected " .. tostring(l) .. " got " .. tostring(line))
   }
-  debug.sethook(f,"l"); load(s)(); debug.sethook()
+  debug.sethook(f,"l"); load("global *;" .. s)(); debug.sethook()
   assert(#l == 0)
 }
 
@@ -59,7 +59,7 @@ do {
 
 
 -- test file and string names truncation
-local a = "fun f () {}"
+local a = "global *; fun f () {}"
 local fun dostring (s, x) { return load(s, x)() }
 dostring(a)
 assert(debug.getinfo(f).short_src == string.format('[string "%s"]', a))
@@ -487,9 +487,9 @@ a = {}
 fun a:f (a, b, ...) { local arg = {...}; local c = 13 }
 debug.sethook(fun (e) {
   assert(e == "call")
-  dostring("XX = 12")  -- test dostring inside hooks
+  dostring("global XX; XX = 12")  -- test dostring inside hooks
   -- testing errors inside hooks
-  assert(not pcall(load("a='joao'+1")))
+  assert(not pcall(load("global a; a='joao'+1")))
   debug.sethook(fun (e, l) { 
     assert(debug.getinfo(2, "l").currentline == l)
     local f,m,c = debug.gethook()

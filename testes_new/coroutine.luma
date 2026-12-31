@@ -1,6 +1,6 @@
 -- $Id: testes/coroutine.lua $
 -- See Copyright Notice in file lua.h
-
+global *
 print "testing coroutines"
 
 local debug = require'debug'

@@ -1,0 +1,36 @@
+-- Default global access is read-only until explicitly declared otherwise.
+
+local fun rejects(src, message) {
+  local f, err = load(src)
+  assert(f == null and string.find(err, message, 0, true), err)
+}
+
+local env = {box = {}}
+assert(assert(load("return box, absent", null, "t", env))() == env.box)
+assert(assert(load("box.value = 3; return box.value", null, "t", env))() == 3)
+assert(env.box.value == 3)
+
+rejects("x = 1", "const variable 'x'")
+rejects("x += 1", "const variable 'x'")
+rejects("fun x() {}", "const variable 'x'")
+rejects("return fun() { x = 1 }", "const variable 'x'")
+rejects("local y; y, x = 1, 2", "const variable 'x'")
+rejects("local _ENV = {}; x = 1", "const variable 'x'")
+rejects("global x; y = 1", "variable 'y' not declared")
+rejects("global<const> *; x = 1", "const variable 'x'")
+rejects("global x<const> = 1; x = 2", "const variable 'x'")
+
+assert(assert(load("local x = 1; x += 2; return x"))() == 3)
+env = {}
+assert(assert(load("global x = 1; x += 2; return x", null, "t", env))() == 3)
+assert(env.x == 3)
+env = {}
+assert(assert(load("global *; x = 1; fun f() { return x }; return f()",
+                   null, "t", env))() == 1)
+assert(env.x == 1 and type(env.f) == "function")
+env = {}
+assert(assert(load("global fun f() { return 7 }; return f()",
+                   null, "t", env))() == 7)
+assert(type(env.f) == "function")
+
+print("default global access OK")

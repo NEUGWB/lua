@@ -101,7 +101,7 @@ assert(a==10)
 assert(b[0] == "a10" and b[1] == 5 and b[#b-2] == "a50009")
 
 
-fun xxxx (x) { return b[x] }
+global *; fun xxxx (x) { return b[x] }
 
 assert(xxxx(2) == "a11")
 

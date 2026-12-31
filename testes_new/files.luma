@@ -420,7 +420,7 @@ s = ""
 for ( l in io.lines(tempname, "l") ) { s = s .. l }
 assert(s == "lineother")
 
-io.output(tempname); io.write"a = 10 + 34\na = 2*a\na = -a\n":close()
+io.output(tempname); io.write"global a; a = 10 + 34\na = 2*a\na = -a\n":close()
 local t = {}
 assert(load(io.lines(tempname, "L"), null, null, t))()
 assert(t.a == -((10 + 34) * 2))
@@ -509,6 +509,7 @@ for ( a, b in io.lines(tempname, "n", "n") ) {
 -- test load x lines
 io.output(tempname);
 io.write"""
+global X
 local y
 = X
 X =
@@ -534,7 +535,7 @@ print('+')
 
 local x1 = "string\n\n\\com \"\"''coisas [[estranhas]] ]]'"
 io.output(tempname)
-assert(io.write(string.format("X2 = %q\n-- comment without ending EOS", x1)))
+assert(io.write(string.format("global X2; X2 = %q\n-- comment without ending EOS", x1)))
 io.close()
 assert(loadfile(tempname))()
 assert(x1 == _G.X2)
@@ -604,7 +605,7 @@ assert(os.remove(tempname))
 do {
   local f = io.open(tempname, 'w')
   f:write"""
-    if ( (...) ) { a = 15; return b, c, d
+    global *; if ( (...) ) { a = 15; return b, c, d
     } else { return _ENV
     }
   """

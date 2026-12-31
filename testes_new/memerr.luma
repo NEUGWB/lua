@@ -1,6 +1,6 @@
 -- $Id: testes/memerr.lua $
 -- See Copyright Notice in file lua.h
-
+global *
 
 local fun checkerr (msg, f, ...) {
   local stat, err = pcall(f, ...)

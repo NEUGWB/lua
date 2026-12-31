@@ -1,3 +1,4 @@
+global <const> *
 local x = 12
 x += 3
 assert(x == 15)
@@ -88,7 +89,7 @@ assert(x == 34)
 x += (fun () { x = 100; return 1 })()
 assert(x == 35)
 
-compound_global = 4
+global compound_global = 4
 compound_global |= 2
 assert(compound_global == 6)
 

@@ -405,7 +405,7 @@ static int newupvalue (FuncState *fs, TString *name, expdesc *v) {
 ** function 'fs'. If found, initialize 'var' with it and return
 ** its expression kind; otherwise return -1. While searching,
 ** var->u.info==-1 means that the preambular global declaration is
-** active (the default while there is no other global declaration);
+** active (read-only by default while there is no other global declaration);
 ** var->u.info==-2 means there is no active collective declaration
 ** (some previous global declaration but no collective declaration);
 ** and var->u.info>=0 points to the inner-most (the first one found)
@@ -523,14 +523,14 @@ static void buildvar (LexState *ls, TString *varname, expdesc *var) {
   singlevaraux(fs, varname, var, 1);
   if (var->k == VGLOBAL) {  /* global name? */
     int info = var->u.info;
-    /* global by default in the scope of a global declaration? */
+    /* still in the scope of the implicit global declaration? */
     if (info == -2)
       luaK_semerror(ls, "variable '%s' not declared", getstr(varname));
     buildglobal(ls, varname, var);
-    if (info != -1 && ls->dyd->actvar.arr[info].vd.kind == GDKCONST)
+    if (info == -1 || ls->dyd->actvar.arr[info].vd.kind == GDKCONST)
       var->u.ind.ro = 1;  /* mark variable as read-only */
     else  /* anyway must be a global */
-      lua_assert(info == -1 || ls->dyd->actvar.arr[info].vd.kind == GDKREG);
+      lua_assert(ls->dyd->actvar.arr[info].vd.kind == GDKREG);
   }
 }
 

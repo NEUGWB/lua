@@ -337,6 +337,14 @@ local modern = { ["array.lua"] = true, ["blocks.lua"] = true,
   ["compound.lua"] = true, ["continue.lua"] = true,
   ["legacy_syntax.lua"] = true, ["longstrings.lua"] = true,
   ["repeat.lua"] = true, ["syntax.lua"] = true }
+-- These upstream tests write implicit globals. Keep that test behavior
+-- explicit now that Luma's implicit globals are read-only.
+local writableGlobals = { ["api.lua"] = true, ["attrib.lua"] = true,
+  ["big.lua"] = true, ["constructs.lua"] = true,
+  ["coroutine.lua"] = true, ["db.lua"] = true,
+  ["errors.lua"] = true, ["events.lua"] = true,
+  ["gc.lua"] = true, ["main.lua"] = true,
+  ["memerr.lua"] = true, ["vararg.lua"] = true }
 local pipe = assert(io.popen(command, "r"))
 while (true) {
   local name = pipe:read("*l")
@@ -355,6 +363,14 @@ while (true) {
     output = slice(output, 0, first) .. readFile(toolDir .. "nextvar_array.luma") .. slice(output, last, #output)
   }
   output = applyFixes(output, fixes[name], name)
+  if (name == "arrow.lua" or name == "compound.lua") {
+    output = "global <const> *\r\n" .. output
+  }
+  if (writableGlobals[name]) {
+    output = replaceLiteral(output,
+      "-- See Copyright Notice in file lua.h\r\n\r\n",
+      "-- See Copyright Notice in file lua.h\r\nglobal *\r\n")
+  }
   if (name == "sort.lua") { output = readFile(toolDir .. "sort_array.luma") }
   output = replaceInStrings(output, "%.lua", ".luma")
   if (name == "main.lua") {

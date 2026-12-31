@@ -210,7 +210,7 @@ fun f(a,b) { return string.gsub(a,'.',b) }
 assert(string.gsub("trocar tudo em |teste|b| é |beleza|al|", "|([^|]*)|([^|]*)|", f) ==
             "trocar tudo em bbbbb é alalalalalal")
 
-local fun dostring (s) { return load(s, "")() or "" }
+local fun dostring (s) { return load("global *;" .. s, "")() or "" }
 assert(string.gsub("alo $a='x'$ novamente $return a$",
                    "$([^$]*)%$",
                    dostring) == "alo  novamente x")

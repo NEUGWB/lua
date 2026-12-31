@@ -1,6 +1,6 @@
 -- $Id: testes/events.lua $
 -- See Copyright Notice in file lua.h
-
+global *
 print('testing metatables')
 
 local debug = require'debug'

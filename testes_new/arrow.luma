@@ -1,3 +1,4 @@
+global <const> *
 local twice = x => x * 2
 assert(twice(7) == 14)
 
@@ -37,7 +38,7 @@ assert(#values == 3 and values[0] == 10 and values[1] == null)
 local fun pair(x, y) { return x, y }
 local fun identity(x) { return x }
 assert(identity(11) == 11)
-fun global_arrow_test(x) { return x * 3 }
+global fun global_arrow_test(x) { return x * 3 }
 assert(global_arrow_test(3) == 9)
 local holder = {value = 7}
 fun holder:get() { return self.value }

@@ -1,6 +1,6 @@
 -- $Id: testes/errors.lua $
 -- See Copyright Notice in file lua.h
-
+global *
 print("testing errors")
 
 local debug = require"debug"
@@ -17,7 +17,7 @@ local fun checkerr (msg, f, ...) {
 
 
 local fun doit (s) {
-  local f, msg = load(s)
+  local f, msg = load("global *; " .. s)
   if ( not f ) { return msg }
   local cond, msg = pcall(f)
   return (not cond) and msg
@@ -76,12 +76,12 @@ do {   -- testing errors in goto/break
   }
 
   checksyntax("""
-    ::A:: a = 1
+    ::A:: _ENV.a = 1
     ::A::
   """, "label 'A' already defined", 1)
 
   checksyntax("""
-    a = 1
+    _ENV.a = 1
     goto A
     do { ::A:: }
   """, "no visible label 'A'", 2)
@@ -422,7 +422,7 @@ for ( i = 60 - 10, 60 + 10 ) {   -- check border cases around 60
 -- testing line error
 
 local fun lineerror (s, l, w) {
-  local err,msg = pcall(load(s))
+  local err,msg = pcall(load("global *; " .. s))
   local line = tonumber(string.match(msg, ":(%d+):"))
   assert((line == l or (not line and not l)) and string.find(msg, w))
 }
@@ -711,7 +711,7 @@ for ( i=1,lim ) {
 
 local fun testrep (init, rep, close, repc, finalresult) {
   local fun gencode (n) {
-    return init .. string.rep(rep, n) .. close .. string.rep(repc, n)
+    return "global *; " .. init .. string.rep(rep, n) .. close .. string.rep(repc, n)
   }
   local res, msg = load(gencode(100))   -- 100 levels is OK
   assert(res)
@@ -762,7 +762,7 @@ for ( j = 1,lim ) {
   c = c + 2
 }
 s = s.."\n}  } }"
-local a,b = load(s)
+local a,b = load("global *;" .. s)
 assert(c > 255 and string.find(b, "too many upvalues") and
        string.find(b, "line 5"))
 
@@ -772,7 +772,7 @@ for ( j = 1,200 ) {
   s = s.."a"..j..", "
 }
 s = s.."b\n"
-local a,b = load(s)
+local a,b = load("global *;" .. s)
 assert(string.find(b, "line 2") and string.find(b, "too many local variables"))
 
 mt.__index = oldmm

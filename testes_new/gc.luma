@@ -1,6 +1,6 @@
 -- $Id: testes/gc.lua $
 -- See Copyright Notice in file lua.h
-
+global *
 print('testing incremental garbage collection')
 
 local debug = require"debug"
@@ -146,7 +146,7 @@ do {
 
   fun a:test () {
     for ( i = 1, limit ) {
-      load(string.format("fun temp(a) { return 'a%d' }", i), "")()
+      load(string.format("global temp; fun temp(a) { return 'a%d' }", i), "")()
       assert(temp() == string.format('a%d', i))
     }
   }

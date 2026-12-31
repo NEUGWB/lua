@@ -11,12 +11,14 @@ luma tools/translate_tests.luma
 The converter applies general syntax changes and then the fixture-specific
 adjustments in `tools/translate_tests_fixes.luma`. The latter check their source
 context, so they must be updated if an original test changes.
+`global_default.luma` is a Luma-specific regression test and is not
+generated from `testes/`.
 
 Run the suite from this directory, because some tests use relative paths:
 
 ```sh
 cd testes_new
-luma -e "_port = true" all.luma
+luma -e "global _port; _port = true" all.luma
 ```
 
 On Windows, the ordinary build passes this portable suite. With the internal

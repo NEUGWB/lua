@@ -1,6 +1,6 @@
 -- $Id: testes/constructs.lua $
 -- See Copyright Notice in file lua.h
-
+global *
 ;;print "testing syntax";;
 
 local debug = require "debug"
@@ -388,7 +388,7 @@ local i = 0
 for ( n = 1, level ) {
   for ( _, v in pairs(cases[n]) ) {
     local s = v[1]
-    local p = load(string.format(prog, s, s), "")
+    local p = load("global IX;" .. string.format(prog, s, s), "")
     IX = false
     assert(p() == v[2] and IX == not not v[2])
     i = i + 1

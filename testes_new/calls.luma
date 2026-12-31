@@ -338,7 +338,7 @@ array.sort([10,9,8,4,19,23,0,0], fun (a,b) { return a<b }, "extra arg")
 
 
 -- test for generic load
-local x = "-- a comment\0\0\0\n  x = 10 + \n23; \
+local x = "-- a comment\0\0\0\n  global x; x = 10 + \n23; \
      local a = fun () { x = 'hi' }; \
      return '\0'"
 local fun read1 (x) {
@@ -414,7 +414,7 @@ if ( T ) {
 }
 
 
-x = string.dump(load("x = 1; return x"))
+x = string.dump(load("global x; x = 1; return x"))
 a = assert(load(read1(x), null, "b"))
 assert(a() == 1 and _G.x == 1)
 cannotload("attempt to load a binary chunk", load(read1(x), null, "t"))

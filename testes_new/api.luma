@@ -1,6 +1,6 @@
 -- $Id: testes/api.lua $
 -- See Copyright Notice in file lua.h
-
+global *
 if ( T==null ) {
   (Message or print)('\n >>> testC not active: skipping API tests <<<\n')
   return
