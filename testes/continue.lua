@@ -4,7 +4,7 @@ local function invalid (source, message) {
 }
 
 invalid("continue", "continue outside loop")
-invalid("local function f() { continue }", "continue outside loop")
+invalid("local fun f() { continue }", "continue outside loop")
 
 local n, sum = 0, 0
 while (n < 5) {

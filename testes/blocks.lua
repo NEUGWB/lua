@@ -65,7 +65,7 @@ function object:add(n) { self.value = self.value + n }
 object:add(4)
 assert(object.value == 5)
 
-assert(load("global function block_test_global(n) { return n * 2 }"))()
+assert(load("global fun block_test_global(n) { return n * 2 }"))()
 assert(_G.block_test_global(3) == 6)
 
 local tablearg = {}
