@@ -77,8 +77,9 @@ total = 0
 for (value in one) { total += value }
 assert(total == 6)
 
+assert(range == null)
 total = 0
-for (value in range(4)) { total += value }
+for (value = 0, 4) { total += value }
 assert(total == 6)
 assert(not pcall(fun () { for (value in 5) { } }))
 local roundtrip = assert(load(string.dump(fun () {

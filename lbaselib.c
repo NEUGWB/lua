@@ -283,53 +283,6 @@ static int luaB_next (lua_State *L) {
 }
 
 
-/* Iterator for the half-open integer range [start, stop). */
-static int rangeaux (lua_State *L) {
-  lua_Integer start = lua_tointeger(L, lua_upvalueindex(1));
-  lua_Integer stop = lua_tointeger(L, lua_upvalueindex(2));
-  lua_Integer step = lua_tointeger(L, lua_upvalueindex(3));
-  lua_Integer i;
-  if (lua_isnoneornil(L, 2))
-    i = start;
-  else {
-    i = luaL_checkinteger(L, 2);
-    if (step > 0) {
-      if (i > LUA_MAXINTEGER - step)
-        return 0;  /* next value would overflow */
-    }
-    else if (step == LUA_MININTEGER) {
-      if (i < 0)
-        return 0;  /* next value would underflow */
-    }
-    else if (i < LUA_MININTEGER - step)
-      return 0;  /* next value would underflow */
-    i += step;
-  }
-  if (step > 0 ? i >= stop : i <= stop)
-    return 0;
-  lua_pushinteger(L, i);
-  return 1;
-}
-
-
-static int luaB_range (lua_State *L) {
-  int n = lua_gettop(L);
-  lua_Integer start, stop, step;
-  if (n < 1 || n > 3)
-    return luaL_error(L, "range expects 1 to 3 arguments");
-  start = (n == 1) ? 0 : luaL_checkinteger(L, 1);
-  stop = luaL_checkinteger(L, (n == 1) ? 1 : 2);
-  step = (n == 3) ? luaL_checkinteger(L, 3) : 1;
-  if (step == 0)
-    return luaL_argerror(L, 3, "step is zero");
-  lua_pushinteger(L, start);
-  lua_pushinteger(L, stop);
-  lua_pushinteger(L, step);
-  lua_pushcclosure(L, rangeaux, 3);
-  return 1;
-}
-
-
 static int load_aux (lua_State *L, int status, int envidx) {
   if (l_likely(status == LUA_OK)) {
     if (envidx != 0) {  /* 'env' parameter? */
@@ -525,7 +478,6 @@ static const luaL_Reg base_funcs[] = {
   {"next", luaB_next},
   {"pcall", luaB_pcall},
   {"print", luaB_print},
-  {"range", luaB_range},
   {"warn", luaB_warn},
   {"rawequal", luaB_rawequal},
   {"rawlen", luaB_rawlen},

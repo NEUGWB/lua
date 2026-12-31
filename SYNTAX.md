@@ -41,14 +41,7 @@ For a custom table or userdata, `__iter(self)` can return an iterator function,
 state, initial control value, and optional closing value. The iterator may
 return any number of values; its first result controls when iteration ends
 (`null` stops it). The closing value is closed when the loop exits. Existing
-iterator functions and iterator tuples still work, including `range(n)`.
-
-`range(stop)` and `range(start, stop[, step])` return integer iterators for
-generic `for`. The start is included and the stop is excluded, so
-`for (i in range(#values)) { ... }` visits zero-based array indices.
-The default start is zero, the default step is one, and a zero step is an
-error. Negative steps count down; for example, `range(5, 0, -2)` yields
-`5, 3, 1`.
+iterator functions and iterator tuples still work.
 
 Numeric `for` also starts at `first`. Its plain form excludes `last`, so
 `for (i = 0, #values) { ... }` visits every array index. Brackets around the
