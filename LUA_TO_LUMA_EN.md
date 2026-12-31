@@ -118,6 +118,8 @@ Arrays compare lexicographically with `<`, `<=`, `>`, and `>=`: the first
 different element decides, and a shorter equal prefix sorts first. A hole
 sorts before a non-hole value. Array `==` still tests identity, so two
 separately created arrays with equal contents are not equal.
+`array.sort(a, comp)` is stable: equal elements retain their original order.
+It needs temporary index storage for general inputs; see [ARRAY.md](ARRAY.md).
 
 String and UTF-8 library position arguments and returned positions are also
 **zero-based**. For example, `string.sub("abc", 0, 1) == "ab"` and

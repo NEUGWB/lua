@@ -12,7 +12,6 @@
 
 #include <limits.h>
 #include <stddef.h>
-#include <string.h>
 
 #include "lua.h"
 
@@ -385,9 +384,7 @@ static int aunpack (lua_State *L) {
 
 /*
 ** {======================================================
-** Quicksort
-** (based on 'Algorithms in MODULA-3', Robert Sedgewick;
-**  Addison-Wesley, 1993.)
+** Stable array sort
 ** =======================================================
 */
 
@@ -401,33 +398,13 @@ typedef unsigned int IdxT;
 typedef struct SortState {
   int array;
   int comp;
+  IdxT *order;
 } SortState;
 
 
 /* Versions of lua_seti/lua_geti specialized for IdxT */
 #define ageti(L,idt,idx)	lua_geti(L, idt, l_castU2S(idx))
 #define aseti(L,idt,idx)	lua_seti(L, idt, l_castU2S(idx))
-
-
-/*
-** Produce a "random" 'unsigned int' to randomize pivot choice. This
-** macro is used only when 'sort' detects a big imbalance in the result
-** of a partition. (If you don't want/need this "randomness", ~0 is a
-** good choice.)
-*/
-#if !defined(a_randomizePivot)
-#define a_randomizePivot(L)	luaL_makeseed(L)
-#endif					/* } */
-
-
-/* arrays larger than 'ARRAY_RANLIMIT' may use randomized pivots */
-#define ARRAY_RANLIMIT	100u
-
-
-static void array_set2 (lua_State *L, const SortState *s, IdxT i, IdxT j) {
-  aseti(L, s->array, i);
-  aseti(L, s->array, j);
-}
 
 
 /*
@@ -450,114 +427,171 @@ static int array_sort_comp (lua_State *L, const SortState *s, int a, int b) {
 }
 
 
+/* Compare values without changing the array being sorted. */
+static int array_sort_less (lua_State *L, const SortState *s,
+                            IdxT a, IdxT b) {
+  int res;
+  ageti(L, s->array, a);
+  ageti(L, s->array, b);
+  res = array_sort_comp(L, s, -2, -1);
+  lua_pop(L, 2);
+  return res;
+}
+
+
+/* Break ties by original index, using only one value comparison. */
+static int array_sort_before (lua_State *L, const SortState *s,
+                              IdxT a, IdxT b) {
+  if (a == b)
+    return 0;
+  if (a < b)
+    return !array_sort_less(L, s, b, a);
+  else
+    return array_sort_less(L, s, a, b);
+}
+
+
 /*
-** Does the partition: Pivot P is at the top of the stack.
-** precondition: a[lo] <= P == a[up-1] <= a[up],
-** so it only needs to do the partition from lo + 1 to up - 2.
-** Pos-condition: a[lo .. i - 1] <= a[i] == P <= a[i + 1 .. up]
-** returns 'i'.
+** Sort a small interval of indices.
 */
-static IdxT array_partition (lua_State *L, const SortState *s,
-                             IdxT lo, IdxT up) {
-  IdxT i = lo;  /* will be incremented before first use */
-  IdxT j = up - 1;  /* will be decremented before first use */
-  /* loop invariant: a[lo .. i] <= P <= a[j .. up] */
-  for (;;) {
-    /* next loop: repeat ++i while a[i] < P */
-    while ((void)ageti(L, s->array, ++i),
-           array_sort_comp(L, s, -1, -2)) {
-      if (l_unlikely(i == up - 1))  /* a[up - 1] < P == a[up - 1] */
-        luaL_error(L, "invalid order function for sorting");
-      lua_pop(L, 1);  /* remove a[i] */
+static void array_insertsort (lua_State *L, const SortState *s,
+                              IdxT lo, IdxT up) {
+  IdxT i;
+  for (i = lo + 1; i < up; i++) {
+    IdxT j = i;
+    IdxT key = s->order[i];
+    while (j > lo && array_sort_before(L, s, key, s->order[j - 1])) {
+      s->order[j] = s->order[j - 1];
+      j--;
     }
-    /* after the loop, a[i] >= P and a[lo .. i - 1] < P  (a) */
-    /* next loop: repeat --j while P < a[j] */
-    while ((void)ageti(L, s->array, --j),
-           array_sort_comp(L, s, -3, -1)) {
-      if (l_unlikely(j < i))  /* j <= i - 1 and a[j] > P, contradicts (a) */
-        luaL_error(L, "invalid order function for sorting");
-      lua_pop(L, 1);  /* remove a[j] */
-    }
-    /* after the loop, a[j] <= P and a[j + 1 .. up] >= P */
-    if (j < i) {  /* no elements out of place? */
-      /* a[lo .. i - 1] <= P <= a[j + 1 .. i .. up] */
-      lua_pop(L, 1);  /* pop a[j] */
-      /* swap pivot (a[up - 1]) with a[i] to satisfy pos-condition */
-      array_set2(L, s, up - 1, i);
-      return i;
-    }
-    /* otherwise, swap a[i] - a[j] to restore invariant and repeat */
-    array_set2(L, s, i, j);
+    s->order[j] = key;
   }
 }
 
 
-/*
-** Choose an element in the middle (2nd-3th quarters) of [lo,up]
-** "randomized" by 'rnd'
-*/
-static IdxT array_choosePivot (IdxT lo, IdxT up, unsigned int rnd) {
-  IdxT r4 = (up - lo) / 4;  /* range/4 */
-  IdxT p = (rnd ^ lo ^ up) % (r4 * 2) + (lo + r4);
-  lua_assert(lo + r4 <= p && p <= up - r4);
-  return p;
+/* Restore the heap property below 'root' in [lo, up). */
+static void array_sift (lua_State *L, const SortState *s,
+                        IdxT lo, IdxT root, IdxT up) {
+  IdxT value = s->order[lo + root];
+  while (root < up / 2) {
+    IdxT child = root * 2 + 1;
+    if (child + 1 < up &&
+        array_sort_before(L, s, s->order[lo + child],
+                              s->order[lo + child + 1]))
+      child++;
+    if (!array_sort_before(L, s, value, s->order[lo + child]))
+      break;
+    s->order[lo + root] = s->order[lo + child];
+    root = child;
+  }
+  s->order[lo + root] = value;
 }
 
 
-/*
-** Quicksort algorithm (recursive function)
-*/
+/* Fallback gives a worst-case O(n log n) bound. */
+static void array_heapsort (lua_State *L, const SortState *s,
+                            IdxT lo, IdxT up) {
+  IdxT n = up - lo;
+  IdxT i;
+  for (i = n / 2; i > 0; i--)
+    array_sift(L, s, lo, i - 1, n);
+  for (i = n - 1; i > 0; i--) {
+    IdxT value = s->order[lo];
+    s->order[lo] = s->order[lo + i];
+    s->order[lo + i] = value;
+    array_sift(L, s, lo, 0, i);
+  }
+}
+
+
+/* Return the median of three original indices. */
+static IdxT array_median (lua_State *L, const SortState *s,
+                          IdxT a, IdxT b, IdxT c) {
+  if (array_sort_before(L, s, a, b)) {
+    if (array_sort_before(L, s, b, c)) return b;
+    return array_sort_before(L, s, a, c) ? c : a;
+  }
+  else {
+    if (array_sort_before(L, s, a, c)) return a;
+    return array_sort_before(L, s, b, c) ? c : b;
+  }
+}
+
+
+/* Sort the smaller partition first to keep the C stack bounded. */
 static void array_auxsort (lua_State *L, const SortState *s,
-                           IdxT lo, IdxT up, unsigned rnd) {
-  while (lo < up) {  /* loop for tail recursion */
-    IdxT p;  /* Pivot index */
-    IdxT n;  /* to be used later */
-    /* sort elements 'lo', 'p', and 'up' */
-    ageti(L, s->array, lo);
-    ageti(L, s->array, up);
-    if (array_sort_comp(L, s, -1, -2))  /* a[up] < a[lo]? */
-      array_set2(L, s, lo, up);  /* swap a[lo] - a[up] */
-    else
-      lua_pop(L, 2);  /* remove both values */
-    if (up - lo == 1)  /* only 2 elements? */
-      return;  /* already sorted */
-    if (up - lo < ARRAY_RANLIMIT || rnd == 0)  /* small interval or no randomize? */
-      p = (lo + up)/2;  /* middle element is a good pivot */
-    else  /* for larger intervals, it is worth a random pivot */
-      p = array_choosePivot(lo, up, rnd);
-    ageti(L, s->array, p);
-    ageti(L, s->array, lo);
-    if (array_sort_comp(L, s, -2, -1))  /* a[p] < a[lo]? */
-      array_set2(L, s, p, lo);  /* swap a[p] - a[lo] */
-    else {
-      lua_pop(L, 1);  /* remove a[lo] */
-      ageti(L, s->array, up);
-      if (array_sort_comp(L, s, -1, -2))  /* a[up] < a[p]? */
-        array_set2(L, s, p, up);  /* swap a[up] - a[p] */
-      else
-        lua_pop(L, 2);
+                           IdxT lo, IdxT up, int depth) {
+  while (up - lo > 16) {
+    IdxT i, j, pivot;
+    if (depth == 0) {
+      array_heapsort(L, s, lo, up);
+      return;
     }
-    if (up - lo == 2)  /* only 3 elements? */
-      return;  /* already sorted */
-    ageti(L, s->array, p);  /* get middle element (Pivot) */
-    lua_pushvalue(L, -1);  /* push Pivot */
-    ageti(L, s->array, up - 1);  /* push a[up - 1] */
-    array_set2(L, s, p, up - 1);  /* swap Pivot (a[p]) with a[up - 1] */
-    p = array_partition(L, s, lo, up);
-    /* a[lo .. p - 1] <= a[p] == P <= a[p + 1 .. up] */
-    if (p - lo < up - p) {  /* lower interval is smaller? */
-      array_auxsort(L, s, lo, p - 1, rnd);  /* recurse for lower interval */
-      n = p - lo;  /* size of smaller interval */
-      lo = p + 1;  /* tail call for [p + 1 .. up] (upper interval) */
+    depth--;
+    pivot = array_median(L, s, s->order[lo],
+                         s->order[lo + (up - lo) / 2], s->order[up - 1]);
+    i = lo;
+    j = up - 1;
+    for (;;) {
+      while (array_sort_before(L, s, s->order[i], pivot)) i++;
+      while (array_sort_before(L, s, pivot, s->order[j])) j--;
+      if (i >= j) break;
+      {
+        IdxT value = s->order[i];
+        s->order[i] = s->order[j];
+        s->order[j] = value;
+      }
+      i++;
+      j--;
+    }
+    if (j + 1 - lo < up - (j + 1)) {
+      array_auxsort(L, s, lo, j + 1, depth);
+      lo = j + 1;
     }
     else {
-      array_auxsort(L, s, p + 1, up, rnd);  /* recurse for upper interval */
-      n = up - p;  /* size of smaller interval */
-      up = p - 1;  /* tail call for [lo .. p - 1]  (lower interval) */
+      array_auxsort(L, s, j + 1, up, depth);
+      up = j + 1;
     }
-    if (lo < up && (up - lo) / 128 > n) /* partition too imbalanced? */
-      rnd = a_randomizePivot(L);  /* try a new randomization */
-  }  /* tail call array_auxsort(L, lo, up, rnd) */
+  }
+  array_insertsort(L, s, lo, up);
+}
+
+
+/* Apply destination-to-source indices by cycles after all comparisons. */
+static void array_permute (lua_State *L, const SortState *s, IdxT n) {
+  IdxT start;
+  for (start = 0; start < n; start++) {
+    IdxT cur = start;
+    if (s->order[start] == start)
+      continue;
+    ageti(L, s->array, start);  /* save the first value */
+    while (s->order[cur] != start) {
+      IdxT next = s->order[cur];
+      ageti(L, s->array, next);
+      aseti(L, s->array, cur);
+      s->order[cur] = cur;  /* mark this position as done */
+      cur = next;
+    }
+    lua_pushvalue(L, -1);
+    aseti(L, s->array, cur);
+    s->order[cur] = cur;
+    lua_pop(L, 1);
+  }
+}
+
+
+/* A strictly descending array has no equal elements to reorder. */
+static void array_reverse (lua_State *L, int array, IdxT n) {
+  IdxT lo = 0;
+  IdxT up = n - 1;
+  while (lo < up) {
+    ageti(L, array, lo);
+    ageti(L, array, up);
+    aseti(L, array, lo);
+    aseti(L, array, up);
+    lo++;
+    up--;
+  }
 }
 
 
@@ -568,11 +602,52 @@ LUALIB_API void luaL_arraysort (lua_State *L, int idx, int comp) {
   s.comp = (comp == 0) ? 0 : lua_absindex(L, comp);
   n = array_getn(L, s.array);
   if (n > 1) {  /* non-trivial interval? */
+    IdxT i;
+    size_t count;
     if (n >= INT_MAX)
       luaL_error(L, "array too big");
     if (s.comp != 0)
       luaL_checktype(L, s.comp, LUA_TFUNCTION);
-    array_auxsort(L, &s, 0, (IdxT)n - 1, 0);
+    if (s.comp != 0 && array_sort_less(L, &s, 0, 0))
+      luaL_error(L, "invalid order function for sorting");
+    for (i = 1; i < (IdxT)n; i++) {
+      if (array_sort_less(L, &s, i, i - 1))
+        break;
+    }
+    if (i == (IdxT)n) {  /* already ordered? */
+      if (array_getn(L, s.array) != n)
+        luaL_error(L, "array length changed during sorting");
+      return;
+    }
+    if (i == 1) {  /* could be strictly descending? */
+      for (i = 2; i < (IdxT)n; i++) {
+        if (!array_sort_less(L, &s, i, i - 1))
+          break;
+      }
+      if (i == (IdxT)n) {
+        if (array_getn(L, s.array) != n)
+          luaL_error(L, "array length changed during sorting");
+        array_reverse(L, s.array, (IdxT)n);
+        return;
+      }
+    }
+    count = cast_sizet(n);
+    if (count > MAX_SIZET / sizeof(IdxT))
+      luaL_error(L, "array too big");
+    /* Keep the array unchanged until sorting its indices succeeds. */
+    s.order = cast(IdxT *, lua_newuserdatauv(L,
+                         count * sizeof(IdxT), 0));
+    for (i = 0; i < (IdxT)n; i++)
+      s.order[i] = i;
+    {
+      int depth = 0;
+      for (i = (IdxT)n; i > 1; i /= 2) depth += 2;
+      array_auxsort(L, &s, 0, (IdxT)n, depth);
+    }
+    if (array_getn(L, s.array) != n)
+      luaL_error(L, "array length changed during sorting");
+    array_permute(L, &s, (IdxT)n);
+    lua_pop(L, 1);  /* remove index buffer */
   }
 }
 

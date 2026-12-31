@@ -1,0 +1,42 @@
+-- Run with luma tools/bench_sort.luma to compare sort implementations.
+local n = 500000
+local rounds = 3
+
+local fun values_for(mode) {
+  local values = array.create(n)
+  if (mode == "random" or mode == "duplicates" or mode == "custom") {
+    math.randomseed(12345)
+  }
+  for (i = 0, n) {
+    if (mode == "random" or mode == "custom") {
+      values[i] = math.random()
+    } elseif (mode == "duplicates") {
+      values[i] = math.random(0, 31)
+    } elseif (mode == "sorted") {
+      values[i] = i
+    } else {
+      values[i] = n - i
+    }
+  }
+  return values
+}
+
+local fun measure(mode) {
+  local best = math.huge
+  local comp = mode == "custom" and fun (a, b) { return a < b } or null
+  for (round = 0, rounds) {
+    local values = values_for(mode)
+    local start = os.clock()
+    array.sort(values, comp)
+    local elapsed = os.clock() - start
+    if (elapsed < best) { best = elapsed }
+    for (i = 1, n) { assert(values[i - 1] <= values[i]) }
+  }
+  print(string.format("%-10s %.3f s", mode, best))
+}
+
+measure("random")
+measure("duplicates")
+measure("sorted")
+measure("reverse")
+measure("custom")

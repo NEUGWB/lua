@@ -75,6 +75,14 @@ trailing `null` values. `array.remove` changes the length even when the removed
 element is `null`. These functions require arrays. The `table` library now
 exposes only `table.create`.
 
+`array.sort` is stable: elements that compare equal retain their original
+order. It sorts indices first and rearranges array elements only after all
+comparisons succeed. Ordered and strictly descending arrays use no temporary
+storage; other inputs use at most `n + floor(n / 2)` temporary indices for an
+array of length `n` (usually 6 bytes per element). With a comparator that does
+not mutate the input, a comparison error leaves the array unchanged. Changing
+the array length during comparison is an error.
+
 As with string methods, an array type metatable has `__index = array`, so
 `a:sort()`, `a:insert(pos, value)`, `a:push(value)`, and the other array
 operations can be called as methods. `array.create` and `array.pack` remain
@@ -164,9 +172,8 @@ destination ranges must already be within their arrays' lengths; use
 
 `luaL_arraysort(L, idx, comp)` sorts in place and leaves the stack unchanged.
 Pass `0` for `comp` to use the default `<` order, or pass the stack index of
-a Lua comparison function. Its behavior for holes and invalid comparison
-functions matches `array.sort`: sorting may raise an error, and a failed sort
-may leave the array partially reordered. These auxiliary functions raise
+a Lua comparison function. It is stable and has the same behavior for holes
+and invalid comparison functions as `array.sort`. These auxiliary functions raise
 Lua errors for invalid positions or types, so call them within a protected Lua
 call when input may be invalid.
 
