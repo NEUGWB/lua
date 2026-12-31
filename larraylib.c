@@ -61,22 +61,24 @@ LUALIB_API void luaL_arrayinsert (lua_State *L, int idx, lua_Integer pos) {
 
 static int ainsert (lua_State *L) {
   lua_Integer pos;
-  lua_Integer e = array_getn(L, 1);
-  switch (lua_gettop(L)) {
-    case 2: {  /* called with only 2 arguments */
-      pos = e;  /* insert new element at the end */
-      break;
-    }
-    case 3: {
-      pos = luaL_checkinteger(L, 2);  /* 2nd argument is the position */
-      luaL_argcheck(L, pos >= 0 && pos <= e, 2, "position out of bounds");
-      break;
-    }
-    default: {
-      return luaL_error(L, "wrong number of arguments to 'insert'");
-    }
-  }
+  if (lua_gettop(L) != 3)
+    return luaL_error(L, "wrong number of arguments to 'insert'");
+  pos = luaL_checkinteger(L, 2);
   luaL_arrayinsert(L, 1, pos);
+  return 0;
+}
+
+
+LUALIB_API void luaL_arraypush (lua_State *L, int idx) {
+  idx = lua_absindex(L, idx);
+  luaL_arrayinsert(L, idx, array_getn(L, idx));
+}
+
+
+static int apush (lua_State *L) {
+  if (lua_gettop(L) != 2)
+    return luaL_error(L, "wrong number of arguments to 'push'");
+  luaL_arraypush(L, 1);
   return 0;
 }
 
@@ -108,6 +110,39 @@ static int aremove (lua_State *L) {
   luaL_argcheck(L, (size == 0) ? pos == -1 : (pos >= 0 && pos < size),
                 2, "position out of bounds");
   luaL_arrayremove(L, 1, pos);
+  return 1;
+}
+
+
+LUALIB_API void luaL_arraypop (lua_State *L, int idx) {
+  lua_Integer size;
+  idx = lua_absindex(L, idx);
+  size = array_getn(L, idx);
+  luaL_arrayremove(L, idx, size - 1);
+}
+
+
+static int apop (lua_State *L) {
+  if (lua_gettop(L) != 1)
+    return luaL_error(L, "wrong number of arguments to 'pop'");
+  luaL_arraypop(L, 1);
+  return 1;
+}
+
+
+LUALIB_API void luaL_arraylast (lua_State *L, int idx) {
+  lua_Integer size = array_getn(L, idx);
+  if (size == 0)
+    lua_pushnil(L);
+  else
+    lua_geti(L, idx, size - 1);
+}
+
+
+static int alast (lua_State *L) {
+  if (lua_gettop(L) != 1)
+    return luaL_error(L, "wrong number of arguments to 'last'");
+  luaL_arraylast(L, 1);
   return 1;
 }
 
@@ -182,6 +217,96 @@ static int aconcat (lua_State *L) {
   }
   if (i == last)  /* add last value (if interval was not empty) */
     array_addfield(L, &b, i);
+  luaL_pushresult(&b);
+  return 1;
+}
+
+
+static void array_addquoted (luaL_Buffer *b, const char *s, size_t len) {
+  luaL_addchar(b, '"');
+  while (len--) {
+    unsigned char c = cast_uchar(*s++);
+    if (c == '"' || c == '\\') {
+      luaL_addchar(b, '\\');
+      luaL_addchar(b, c);
+    }
+    else if (c == '\n')
+      luaL_addstring(b, "\\n");
+    else if (c == '\r')
+      luaL_addstring(b, "\\r");
+    else if (c == '\t')
+      luaL_addstring(b, "\\t");
+    else if (c < 32 || c == 127) {
+      char buff[5];
+      l_sprintf(buff, sizeof(buff), "\\%03d", (int)c);
+      luaL_addstring(b, buff);
+    }
+    else
+      luaL_addchar(b, c);
+  }
+  luaL_addchar(b, '"');
+}
+
+
+static void array_addrepr (lua_State *L, luaL_Buffer *b, int idx,
+                           int seen, int depth) {
+  lua_Integer i;
+  lua_Integer n;
+  idx = lua_absindex(L, idx);
+  if (depth >= 32) {
+    luaL_addstring(b, "<depth limit>");
+    return;
+  }
+  lua_pushvalue(L, idx);
+  lua_rawget(L, seen);
+  if (lua_toboolean(L, -1)) {
+    lua_pop(L, 1);
+    luaL_addstring(b, "<cycle>");
+    return;
+  }
+  lua_pop(L, 1);
+  lua_pushvalue(L, idx);
+  lua_pushboolean(L, 1);
+  lua_rawset(L, seen);
+  luaL_addchar(b, '[');
+  n = array_getn(L, idx);
+  for (i = 0; i < n; i++) {
+    if (i > 0)
+      luaL_addstring(b, ", ");
+    lua_geti(L, idx, i);
+    switch (lua_type(L, -1)) {
+      case LUA_TNIL:
+        luaL_addstring(b, "null");
+        break;
+      case LUA_TSTRING: {
+        size_t len;
+        const char *s = lua_tolstring(L, -1, &len);
+        array_addquoted(b, s, len);
+        break;
+      }
+      case LUA_TARRAY:
+        array_addrepr(L, b, -1, seen, depth + 1);
+        break;
+      default:
+        luaL_tolstring(L, -1, NULL);
+        luaL_addvalue(b);
+        break;
+    }
+    lua_pop(L, 1);
+  }
+  luaL_addchar(b, ']');
+  lua_pushvalue(L, idx);
+  lua_pushnil(L);
+  lua_rawset(L, seen);
+}
+
+
+static int array_tostring (lua_State *L) {
+  luaL_Buffer b;
+  luaL_checktype(L, 1, LUA_TARRAY);
+  lua_newtable(L);  /* arrays currently being formatted */
+  luaL_buffinit(L, &b);
+  array_addrepr(L, &b, 1, 2, 0);
   luaL_pushresult(&b);
   return 1;
 }
@@ -430,9 +555,12 @@ static int asort (lua_State *L) {
 static const luaL_Reg arraylib[] = {
   {"concat", aconcat},
   {"insert", ainsert},
+  {"last", alast},
   {"move", amove},
   {"create", array_create},
   {"pack", apack},
+  {"pop", apop},
+  {"push", apush},
   {"remove", aremove},
   {"resize", array_resize},
   {"sort", asort},
@@ -450,6 +578,8 @@ static void createarraymetatable (lua_State *L) {
   lua_pop(L, 1);  /* pop dummy array */
   lua_pushvalue(L, -2);  /* get array library */
   lua_setfield(L, -2, "__index");
+  lua_pushcfunction(L, array_tostring);
+  lua_setfield(L, -2, "__tostring");
   lua_pop(L, 1);  /* pop metatable */
 }
 

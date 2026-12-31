@@ -119,7 +119,7 @@ local a = []
 while ( 1 ) {
   local n = x()
   if ( n == null ) { break }
-  array.insert(a, n)
+  array.push(a, n)
   x = filter(n, x)
 }
 

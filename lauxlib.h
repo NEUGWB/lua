@@ -108,7 +108,10 @@ LUALIB_API unsigned (luaL_makeseed) (lua_State *L);
 LUALIB_API lua_Integer (luaL_len) (lua_State *L, int idx);
 
 LUALIB_API void (luaL_arrayinsert) (lua_State *L, int idx, lua_Integer pos);
+LUALIB_API void (luaL_arraypush) (lua_State *L, int idx);
 LUALIB_API void (luaL_arrayremove) (lua_State *L, int idx, lua_Integer pos);
+LUALIB_API void (luaL_arraypop) (lua_State *L, int idx);
+LUALIB_API void (luaL_arraylast) (lua_State *L, int idx);
 LUALIB_API void (luaL_arraymove) (lua_State *L, int fromidx,
                                   lua_Integer f, lua_Integer e,
                                   lua_Integer t, int toidx);

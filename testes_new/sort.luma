@@ -33,7 +33,7 @@ print "testing insert, remove, and move"
 a = [10, 20, 30]
 array.insert(a, 1, 15)
 assert(#a == 4 and a[0] == 10 and a[1] == 15 and a[2] == 20)
-array.insert(a, null)
+array.push(a, null)
 assert(#a == 5 and a[4] == null)
 assert(array.remove(a, 1) == 15 and #a == 4)
 assert(array.remove(a) == null and #a == 3)

@@ -62,6 +62,31 @@ int main (void) {
   assert(lua_isnil(L, -1) && lua_rawlen(L, -2) == 0);
   lua_pop(L, 1);
 
+  luaL_arraylast(L, -1);
+  assert(lua_isnil(L, -1) && lua_rawlen(L, -2) == 0);
+  lua_pop(L, 1);
+  luaL_arraypop(L, -1);
+  assert(lua_isnil(L, -1) && lua_rawlen(L, -2) == 0);
+  lua_pop(L, 1);
+  lua_pushinteger(L, 7);
+  luaL_arraypush(L, -2);
+  assert(lua_gettop(L) == 3 && lua_rawlen(L, -1) == 1);
+  luaL_arraylast(L, -1);
+  assert(lua_tointeger(L, -1) == 7 && lua_rawlen(L, -2) == 1);
+  lua_pop(L, 1);
+  luaL_arraypop(L, -1);
+  assert(lua_tointeger(L, -1) == 7 && lua_rawlen(L, -2) == 0);
+  lua_pop(L, 1);
+  lua_pushnil(L);
+  luaL_arraypush(L, -2);
+  assert(lua_rawlen(L, -1) == 1);
+  luaL_arraylast(L, -1);
+  assert(lua_isnil(L, -1));
+  lua_pop(L, 1);
+  luaL_arraypop(L, -1);
+  assert(lua_isnil(L, -1) && lua_rawlen(L, -2) == 0);
+  lua_pop(L, 1);
+
   lua_close(L);
   puts("array C API tests OK");
   return 0;

@@ -17,6 +17,9 @@ array.resize(a, 1)          -- truncates to length 1
 array.insert(a, 0, "new")  -- shifts elements and grows the array
 array.remove(a, 0)         -- shifts elements and shrinks the array
 a:insert(0, "new")        -- method syntax works too
+a:push("last")             -- append at index #a
+print(a:last())            -- read the final slot without changing length
+a:pop()                    -- remove and return the final slot
 a:sort()                  -- same as array.sort(a)
 ```
 
@@ -48,25 +51,39 @@ newlines are normalized to `\n`. Long comments use the same delimiters after
 `--`, for example `--"""comment"""` or `--'''comment'''`. Bracketed long
 comments such as `--[[comment]]` and `--[=[comment]=]` also remain valid.
 
-The array library also provides `insert`, `remove`, `move`, `concat`, `pack`,
-`unpack`, and `sort` with the same argument order as the corresponding table
-functions, but positions are zero-based. `array.pack(...)` uses the array length to retain trailing `null`
-values. `array.remove` changes the length even when the removed element is
-`null`. These functions require arrays. The `table` library now exposes only
-`table.create`.
+`array.insert(a, pos, value)` inserts before `pos` and requires all three
+arguments; `pos` may be any integer in `[0, #a]`. Use `array.push(a, value)`
+to append instead of the former two-argument `array.insert(a, value)` form.
+`array.pop(a)` removes and returns the last slot; `array.last(a)` reads it
+without changing the array. Both return `null` on an empty array. Pushing or
+inserting `null` still grows the length by one and creates a hole.
+
+The array library also provides `remove`, `move`, `concat`, `pack`, `unpack`,
+and `sort` with the same argument order as the corresponding table functions,
+but positions are zero-based. `array.pack(...)` uses the array length to retain
+trailing `null` values. `array.remove` changes the length even when the removed
+element is `null`. These functions require arrays. The `table` library now
+exposes only `table.create`.
 
 As with string methods, an array type metatable has `__index = array`, so
-`a:sort()`, `a:insert(value)`, and the other array operations can be called
-as methods. `array.create` and `array.pack` remain constructors and are best
-called on the library. Numeric reads, including holes and out-of-range
-indices, still return `null`; method lookup does not create array fields.
+`a:sort()`, `a:insert(pos, value)`, `a:push(value)`, and the other array
+operations can be called as methods. `array.create` and `array.pack` remain
+constructors and are best called on the library. Numeric reads, including
+holes and out-of-range indices, still return `null`; method lookup does not
+create array fields.
+`tostring(a)` shows a bracketed representation such as `[1, "x", null]`.
+Nested arrays are formatted recursively; a cycle appears as `<cycle>` and
+nesting beyond 32 levels as `<depth limit>`. Other element types use their
+normal `tostring` behavior, so this representation is for display, not
+guaranteed to be valid Luma source.
 
 ## C API
 
 The public C API can create and operate on arrays directly. Include `lua.h`
 for `LUA_TARRAY`, `lua_isarray`, `lua_createarray`, and `lua_arrayresize`.
 Include `lauxlib.h` for `luaL_arrayinsert`, `luaL_arrayremove`,
-`luaL_arraymove`, and `luaL_arraysort`.
+`luaL_arraypush`, `luaL_arraypop`, `luaL_arraylast`, `luaL_arraymove`, and
+`luaL_arraysort`.
 Integer `lua_geti`, `lua_seti`, `lua_rawgeti`, and `lua_rawseti` accept arrays;
 `lua_rawlen` reports their length.
 
@@ -120,10 +137,13 @@ The source keyword `null` is still represented by `LUA_TNIL` and
 `luaL_arrayinsert(L, idx, pos)` consumes the value on top of the stack and
 inserts it at `pos` in `[0, length]`. It shifts later slots, including holes,
 and increases the length by one. Keep the array in a stack slot below the
-value being inserted. `luaL_arrayremove(L, idx, pos)` removes a slot in
+value being inserted. `luaL_arraypush(L, idx)` has the same stack effect but
+always appends at `length`. `luaL_arrayremove(L, idx, pos)` removes a slot in
 `[0, length - 1]`, shifts later slots left, shortens the array, and pushes the
 removed value. On an empty array, `pos == -1` pushes nil without changing it.
-To remove the last slot, pass `(lua_Integer)lua_rawlen(L, idx) - 1`.
+`luaL_arraypop(L, idx)` removes the last slot and pushes it, or pushes nil on
+an empty array. `luaL_arraylast(L, idx)` pushes the last slot without changing
+the array, or pushes nil on an empty array.
 
 `luaL_arraymove(L, fromidx, f, e, t, toidx)` copies the inclusive range
 `[f, e]` from one array to another starting at `t`. It handles overlapping
@@ -135,7 +155,7 @@ read as holes. Both `fromidx` and `toidx` must be array stack indices.
 Pass `0` for `comp` to use the default `<` order, or pass the stack index of
 a Lua comparison function. Its behavior for holes and invalid comparison
 functions matches `array.sort`: sorting may raise an error, and a failed sort
-may leave the array partially reordered. All four auxiliary functions raise
+may leave the array partially reordered. These auxiliary functions raise
 Lua errors for invalid positions or types, so call them within a protected Lua
 call when input may be invalid.
 

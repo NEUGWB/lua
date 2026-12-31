@@ -42,7 +42,7 @@ The old `end` and `then` keywords, like `until`, are now ordinary names.
 
 An undeclared global can be read but not assigned, even after other globals
 are declared. This is a compile-time restriction on the name, not a freeze of
-the value it refers to; `array.insert(values, x)` and `config.option = x` can
+the value it refers to; `array.push(values, x)` and `config.option = x` can
 still modify existing objects. Declare a writable name with `global name`
 (or initialize it with `global name = value`), or use `global *` to make all
 globals readable and writable. `global<const> *` makes all otherwise

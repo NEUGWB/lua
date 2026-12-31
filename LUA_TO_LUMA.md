@@ -51,7 +51,7 @@ Lua 常用 table 同时充当映射和序列；Luma 将两者分开：
 | 映射 | `{name = "Ada"}` | `{name = "Ada"}`，table 只有哈希部分。 |
 | 序列 | `{10, 20, 30}` | `[10, 20, 30]`，类型为 `array`。 |
 | 序列下标 | `1` 到 `#t` | `0` 到 `#a - 1`。 |
-| 序列操作 | `table.insert/remove/sort/concat/unpack` | `array.insert/remove/sort/concat/unpack`；另有 `create/resize/move/pack`。 |
+| 序列操作 | `table.insert/remove/sort/concat/unpack` | `array.insert/remove/sort/concat/unpack`；另有 `push/pop/last/create/resize/move/pack`。 |
 
 `{10, 20, 30}` 在 Luma 中**仍是 table**，其列表字段仍从键 `1` 开始；
 它不会自动变成 array。迁移需要序列语义的代码时，改成方括号并检查
@@ -65,6 +65,8 @@ a[2] = "last"
 assert(#a == 3 and a[1] == null)
 a:insert(1, "middle")       -- 等价于 array.insert(a, 1, "middle")
 assert(#a == 4 and a[1] == "middle")
+a:push("end")              -- 末尾追加；array.insert(a, value) 已不支持
+assert(a:last() == "end" and a:pop() == "end")
 
 local fun collect(...) { return [...] }
 local args = collect(1, null) -- 长度 2，末尾空洞仍计入长度
@@ -75,7 +77,8 @@ assert(#packed == 2)
 array 是动态长度：写入更大的非负整数下标会扩容，中间留下空洞；写入
 `null` 不缩短长度，显式缩放用 `array.resize(a, n)`。`pairs(a)` 会遍历
 空洞，`ipairs(a)` 在首个空洞处停止。array 方法通过类型的 `__index`
-提供，可写 `a:sort()`；普通代码不能给单个 array 改元表。
+提供，可写 `a:sort()`；普通代码不能给单个 array 改元表。`tostring(a)`
+会展示类似 `[1, "x", null]` 的内容；循环引用显示为 `<cycle>`。
 详见 [ARRAY.md](ARRAY.md)。
 
 字符串和 UTF-8 库的位置参数及返回位置也改为 **0 起点**，例如
@@ -132,7 +135,9 @@ static int make_numbers (lua_State *L) {
 | `lua_arrayresize(L, idx, n)` / `lua_rawlen(L, idx)` | 调整 / 查询长度；长度包含空洞。 |
 | `lua_geti`、`lua_rawgeti` / `lua_seti`、`lua_rawseti` | 按 0 起点的元素下标读 / 写；读取压栈，写入弹出栈顶值。 |
 | `luaL_arrayinsert(L, idx, pos)` | 在 `pos` 插入栈顶值并弹出它；后续元素右移。 |
+| `luaL_arraypush(L, idx)` | 将栈顶值追加到末尾并弹出它。 |
 | `luaL_arrayremove(L, idx, pos)` | 删除该位置并左移后续元素；将被删值（可为 nil）压栈。 |
+| `luaL_arraypop(L, idx)` / `luaL_arraylast(L, idx)` | 前者移除并压入末项，后者只压入末项；空 array 都压入 nil。 |
 | `luaL_arraymove(L, fromidx, f, e, t, toidx)` | 将源 array 的闭区间 `[f, e]` 复制到目标的 `t` 起始位置；栈不变。 |
 | `luaL_arraysort(L, idx, comp)` | 原地排序，栈不变；`comp == 0` 用默认 `<`，否则传比较函数的栈索引。 |
 

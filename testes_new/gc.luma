@@ -688,7 +688,7 @@ if ( T ) {
   }}
   for ( i = 10, 1, -1 ) {
     -- create object and preserve it until the end
-    array.insert(___Glob, setmetatable({i}, mt))
+    array.push(___Glob, setmetatable({i}, mt))
   }
 }
 

@@ -656,7 +656,7 @@ local fun h (x) { local f=g1; return f(x) }
 h(true)
 
 local b = []
-debug.sethook(fun (e) { array.insert(b, e) }, "cr")
+debug.sethook(fun (e) { array.push(b, e) }, "cr")
 h(false)
 debug.sethook()
 local res = ["return",   -- first return (from sethook)
@@ -796,7 +796,7 @@ co = coroutine.create(fun (x) {
      })
 
 local tr = []
-local foo = fun (e, l) { if ( l ) { array.insert(tr, l) } }
+local foo = fun (e, l) { if ( l ) { array.push(tr, l) } }
 debug.sethook(co, foo, "lcr")
 
 local _, l = coroutine.resume(co, 10)

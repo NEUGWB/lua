@@ -896,11 +896,11 @@ A = null; B = null
 local F
 F = fun (x) {
   local udval = T.udataval(x)
-  array.insert(cl, udval)
+  array.push(cl, udval)
   local d = T.newuserdata(100)   -- create garbage
   d = null
   assert(debug.getmetatable(x).__gc == F)
-  assert(load("array.insert([], {})"))()   -- create more garbage
+  assert(load("array.push([], {})"))()   -- create more garbage
   assert(not collectgarbage())    -- GC during GC (no op)
   local dummy = {}    -- create more garbage during GC
   if ( A != null ) {

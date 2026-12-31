@@ -341,8 +341,8 @@ do {
 
 local fun test (a) {
   assert(not pcall(array.insert, a, 1, 20))
-  array.insert(a, 10); array.insert(a, 1, 20)
-  array.insert(a, 0, -1); array.insert(a, 40)
+  array.push(a, 10); array.insert(a, 1, 20)
+  array.insert(a, 0, -1); array.push(a, 40)
   array.insert(a, #a, 50)
   array.insert(a, 1, -2)
   assert(a[1] == -2 and a["1"] == null)
@@ -367,7 +367,7 @@ test(a)
 
 a = ['c', 'd']
 array.insert(a, 2, 'a')
-array.insert(a, 'b')
+array.push(a, 'b')
 assert(array.remove(a, 0) == 'c')
 assert(array.remove(a, 0) == 'd')
 assert(array.remove(a, 0) == 'a')

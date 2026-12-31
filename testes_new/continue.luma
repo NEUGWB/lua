@@ -24,7 +24,7 @@ assert(sum == 9)
 local seen = []
 for (i, value in ipairs([10, 20, 30, 40])) {
   if (i % 2 == 0) { continue }
-  array.insert(seen, value)
+  array.push(seen, value)
 }
 assert(#seen == 2 and seen[0] == 20 and seen[1] == 40)
 
