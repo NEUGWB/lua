@@ -10,6 +10,14 @@ assert((2 ** -2) == 0.25)
 assert((2 * 3 ** 2) == 18)
 assert((1 + 2 ^ 3) == 0)  -- bitwise xor has lower priority than addition
 assert((~1) == -2)  -- unary bitwise not remains available
+assert((0 && 7) == 7 and (null || 9) == 9)
+assert((!null) == true and (!0) == false and (!!false) == false)
+assert((false || 2 && 3) == 3)
+assert((true or false && false) == true)
+assert((false && error("unexpected call")) == false)
+assert((true || error("unexpected call")) == true)
+assert((1 != 2) && !(1 != 1))
+assert((6 & 3) == 2 and (4 | 1) == 5)
 
 local function invalid (source) {
   assert(load(source) == null, source)

@@ -576,11 +576,13 @@ static int llex (LexState *ls, SemInfo *seminfo) {
       case '&': {
         next(ls);
         if (check_next1(ls, '=')) return TK_BANDASSIGN;
+        else if (check_next1(ls, '&')) return TK_AND;  /* '&&' */
         else return '&';
       }
       case '|': {
         next(ls);
         if (check_next1(ls, '=')) return TK_BORASSIGN;
+        else if (check_next1(ls, '|')) return TK_OR;  /* '||' */
         else return '|';
       }
       case '^': {
@@ -591,7 +593,7 @@ static int llex (LexState *ls, SemInfo *seminfo) {
       case '!': {
         next(ls);
         if (check_next1(ls, '=')) return TK_NE;  /* '!=' */
-        else return '!';
+        else return TK_NOT;  /* '!' */
       }
       case '<': {
         next(ls);
