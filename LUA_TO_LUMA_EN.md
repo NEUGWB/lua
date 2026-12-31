@@ -1,0 +1,178 @@
+# Luma Quick Start for Lua Users
+
+[Chinese version](LUA_TO_LUMA.md)
+
+Luma is based on Lua 5.5.1, but its source syntax is no longer compatible with
+Lua. Much of the runtime and C API remains familiar. The main differences are
+a separate `array` type, zero-based positions, and explicit control over
+global writes. Existing Lua files need to be adapted and saved as `.luma`;
+renaming them alone is not enough.
+
+## Build and run
+
+From the repository root:
+
+```sh
+make
+./luma example.luma
+```
+
+On Windows, run `luma.exe example.luma`. For a single-file ANSI C89 build,
+use `gcc -O2 -std=c89 -DLUA_USE_C89 -o luma onelua.c -lm`. `require` looks for
+`.luma` files by default. Its search-path environment variable is `LUMA_PATH`
+(or the versioned `LUMA_PATH_0_1`), not `LUA_PATH`.
+
+## Syntax at a glance
+
+| Lua | Luma | Note |
+| --- | --- | --- |
+| `nil` | `null` | `nil` is no longer a keyword; `type(null)` still returns `"nil"`, and the C API still uses `nil` names. |
+| `a ~= b` | `a != b` | The old spelling is not accepted. |
+| `a ^ b` (power) | `a ** b` | `^` is now bitwise XOR. |
+| `a ~ b` (bitwise XOR) | `a ^ b` | Unary `~` still means bitwise NOT. |
+| `function f(x) ... end` | `fun f(x) { ... }` | Anonymous, local, and method functions also use `fun`. |
+| `if x then ... elseif y then ... else ... end` | `if (x) { ... } elseif (y) { ... } else { ... }` | Parentheses and braces are required. |
+| `while x do ... end` | `while (x) { ... }` | Parentheses and braces are required. |
+| `for i = 1, 3 do ... end` | `for (i = 1, 3) { ... }` | The range still includes its endpoint. |
+| `for k, v in pairs(t) do ... end` | `for (k, v in pairs(t)) { ... }` | Generic `for` also needs parentheses. |
+| `do ... end` | `do { ... }` | Scoped block. |
+| `repeat ... until cond` | `repeat { ... }` | Now unconditional; exit with `if (cond) { break }`. |
+| No `continue` | `continue` | Works in `for`, `while`, and `repeat`. |
+| No arrow function | `x => x * 2`, `(x, y) => x + y` | One-expression function with an implicit return. |
+| No compound assignment | `x += 1`, `t.x **= 2` | Arithmetic and bitwise operators are supported; comparison operators are not. |
+
+`and`, `or`, and `not` still work; `&&`, `||`, and `!` are alternative
+spellings. Short-circuiting and return-value rules remain Lua-like. Long
+strings use `'''...'''` or `"""..."""`. Long comments can use
+`--'''...'''` or `--"""..."""`; the old `--[[...]]` long-comment form still
+works. See [SYNTAX.md](SYNTAX.md) for the full syntax changes.
+
+## Tables, arrays, and zero-based positions
+
+Lua tables commonly serve as both maps and sequences. Luma separates them:
+
+| Use | Lua | Luma |
+| --- | --- | --- |
+| Map | `{name = "Ada"}` | `{name = "Ada"}`; tables have only a hash part. |
+| Sequence | `{10, 20, 30}` | `[10, 20, 30]`, whose type is `array`. |
+| Sequence indices | `1` through `#t` | `0` through `#a - 1`. |
+| Sequence operations | `table.insert/remove/sort/concat/unpack` | `array.insert/remove/sort/concat/unpack`, plus `push/pop/last/create/resize/move/pack`. |
+
+`{10, 20, 30}` is **still a table** in Luma. Its list fields still start at
+key `1`; it does not become an array automatically. When migrating code that
+needs sequence semantics, switch to brackets and review every position
+argument and returned position. `table.create(n)` reserves hash capacity; it
+does not create a sequence of length `n`. The `table` library no longer
+provides sequence functions such as `insert` or `sort`.
+
+```luma
+local a = array.create(3)     -- length 3; all three slots are holes
+a[0] = "first"
+a[2] = "last"
+assert(#a == 3 and a[1] == null)
+a:insert(1, "middle")       -- same as array.insert(a, 1, "middle")
+assert(#a == 4 and a[1] == "middle")
+a:push("end")              -- append; array.insert(a, value) is unsupported
+assert(a:last() == "end" and a:pop() == "end")
+
+local fun collect(...) { return [...] }
+local args = collect(1, null) -- length 2; a trailing hole counts
+local packed = array.pack(1, null) -- retains a trailing hole, unlike a plain table
+assert(#packed == 2)
+```
+
+Arrays have dynamic lengths. Writing a larger non-negative integer index
+grows the array, leaving holes in between. Assigning `null` does not shorten
+it; use `array.resize(a, n)` to change the length explicitly. `pairs(a)`
+visits holes, while `ipairs(a)` stops at the first hole. Array methods are
+provided through the type's `__index`, so `a:sort()` works. Ordinary code
+cannot assign a metatable to an individual array. `tostring(a)` displays
+contents such as `[1, "x", null]`; cycles appear as `<cycle>`. See
+[ARRAY.md](ARRAY.md) for details.
+
+String and UTF-8 library position arguments and returned positions are also
+**zero-based**. For example, `string.sub("abc", 0, 1) == "ab"` and
+`string.find("abc", "b") == 1`. Negative positions still count backward from
+the end; `-1` means the final byte. Strings are not directly indexable as
+`s[i]`. See [STRING.md](STRING.md).
+
+## Globals
+
+An undeclared global name can be read but not assigned directly. This is a
+compile-time restriction on the name, not a freeze of the table or array it
+refers to. `global x` makes only `x` readable and writable; other undeclared
+globals remain readable but not writable. `global *` makes all global names
+readable and writable.
+
+```luma
+print(math.pi)               -- read an existing global
+global total = 0             -- declare and initialize a writable global
+total += 1
+global fun report() { print(total) }
+
+-- To temporarily allow Lua-style writes to any global:
+global *
+another_name = 1
+```
+
+`global<const> *` explicitly marks other global names read-only.
+`global none` is **not** a strict mode; it declares a global named `none`.
+
+## Array C API
+
+C code still uses `lua.h`, `lauxlib.h`, and `lua_` names. Source-level `null`
+is still `LUA_TNIL` / `lua_pushnil` in the C API. The new type constant is
+`LUA_TARRAY`. This example uses only ANSI C syntax:
+
+```c
+#include "lua.h"
+#include "lauxlib.h"
+
+static int make_numbers (lua_State *L) {
+  lua_createarray(L, 3);         /* push an array of length 3, all holes */
+  lua_pushinteger(L, 30);
+  lua_seti(L, -2, 0);            /* write slot 0; pop 30 */
+  lua_pushinteger(L, 10);
+  lua_seti(L, -2, 1);
+  lua_arrayresize(L, -1, 2);     /* discard the trailing hole */
+  luaL_arraysort(L, -1, 0);      /* ascending order; 0 means no comparator */
+  return 1;                     /* return the array [10, 30] */
+}
+```
+
+| API | Purpose and stack effect |
+| --- | --- |
+| `lua_isarray(L, idx)` / `luaL_checktype(L, idx, LUA_TARRAY)` | Check whether a stack value is an array. |
+| `lua_createarray(L, n)` | Push an array of length `n`, initially all holes. |
+| `lua_arrayresize(L, idx, n)` / `lua_rawlen(L, idx)` | Change / query length, including holes. |
+| `lua_geti`, `lua_rawgeti` / `lua_seti`, `lua_rawseti` | Read / write zero-based element indices; getters push a value, setters pop the top value. |
+| `luaL_arrayinsert(L, idx, pos)` | Insert and pop the top value at `pos`, shifting later slots right. |
+| `luaL_arraypush(L, idx)` | Append and pop the top value. |
+| `luaL_arrayremove(L, idx, pos)` | Remove a slot, shift later slots left, and push the removed value (possibly nil). |
+| `luaL_arraypop(L, idx)` / `luaL_arraylast(L, idx)` | Remove-and-push / only push the last value; both push nil if empty. |
+| `luaL_arraymove(L, fromidx, f, e, t, toidx)` | Copy the inclusive source range `[f, e]` to the destination starting at `t`; stack unchanged. |
+| `luaL_arraysort(L, idx, comp)` | Sort in place; stack unchanged. `comp == 0` uses default `<`; otherwise pass the stack index of a comparison function. |
+
+`idx`, `fromidx`, and `toidx` are **C stack indices**, not array element
+indices. A C function's first argument is still at stack index `1`; only
+array elements start at `0`. Reading a hole returns nil. Writing beyond the
+end grows the array; writing a negative index raises an error. Use the
+auxiliary APIs for insertions, removals, moves, and sorting to preserve array
+length and hole semantics. See [ARRAY.md](ARRAY.md) and
+[testes/array_c.c](testes/array_c.c) for boundary cases and more examples.
+
+## VS Code syntax highlighting for `.luma`
+
+The repository includes a local
+[VS Code extension](editors/vscode-luma/README.md):
+
+1. Copy the entire `editors/vscode-luma` folder into your VS Code user
+   extensions directory and name it `neugwb.luma-language-0.1.0`. That
+   directory is `%USERPROFILE%\.vscode\extensions` on Windows and
+   `~/.vscode/extensions` on macOS/Linux.
+2. Restart VS Code, open a `.luma` file, and check that the language indicator
+   in the lower-right corner reads **Luma**.
+
+The extension provides syntax highlighting, comment toggling, and bracket
+pairing. It does not currently provide diagnostics, completion, or a language
+server.

@@ -1,5 +1,7 @@
 # Lua 用户快速上手 Luma
 
+[English version](LUA_TO_LUMA_EN.md)
+
 Luma 基于 Lua 5.5.1，但源码语法已不兼容 Lua。运行时和 C API 大体沿用
 Lua；主要变化是独立的 `array` 类型、0 起点的位置，以及更明确的全局写入。
 已有 Lua 文件需要修改后保存为 `.luma`，不能只改后缀。

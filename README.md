@@ -3,7 +3,8 @@
 Luma is a source-incompatible language based on Lua 5.5.1. It keeps Lua's
 C API and much of its runtime architecture while changing the source syntax,
 adding a separate zero-based `array` type, and making tables hash-only. Lua
-users can start with the [Lua-to-Luma quick guide](LUA_TO_LUMA.md); see
+users can start with the [Lua-to-Luma quick guide](LUA_TO_LUMA_EN.md)
+([Chinese version](LUA_TO_LUMA.md)); see
 [SYNTAX.md](SYNTAX.md), [ARRAY.md](ARRAY.md), and [STRING.md](STRING.md) for
 details.
 
