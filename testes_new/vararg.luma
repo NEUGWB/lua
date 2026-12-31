@@ -108,7 +108,7 @@ assert(a==null and b==null and c==null and d==null and e==null)
 
 do {  -- vararg expressions using unpack
   local fun aux (a, v, ...t) {
-    for ( k, val in pairs(v) ) { t[k] = val }
+    for (k, val in v ) { t[k] = val }
     return ...
   }
 
@@ -238,7 +238,7 @@ do {  -- _ENV as vararg parameter
 
 do {   -- access to vararg parameter
   local fun notab (keys, t, ...v) {
-    for ( _, k in pairs(keys) ) {
+    for (_, k in keys ) {
       assert(t[k] == v[k])
     }
     assert(t.n == v.n)

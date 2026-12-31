@@ -1,0 +1,96 @@
+-- Direct iteration and the __iter protocol.
+assert(pairs == null and ipairs == null)
+
+local a = array.create(4)
+a[0] = "first"
+a[2] = "third"
+local count = 0
+for (index, value in a) {
+  assert(index == count and value == a[index])
+  count += 1
+}
+assert(count == 4)
+count = 0
+for (index, value in a) {
+  count += 1
+  if (count < 3) { continue }
+  assert(index == count - 1 and value == a[index])
+}
+assert(count == 4)
+count = 0
+for (index = 0, #a - 1) {
+  local value = a[index]
+  if (index < 2) { continue }
+  assert(value == a[index])
+  count += 1
+}
+assert(count == 2)
+count = 0
+for (index in a) {
+  assert(index == count)
+  count += 1
+}
+assert(count == 4)
+
+local t = {a = 10, b = 20}
+count = 0
+for (key, value in t) {
+  assert(t[key] == value)
+  count += 1
+}
+assert(count == 2)
+local total = 0
+for (key in t) { total += t[key] }
+assert(total == 30)
+
+local closed = false
+local custom = {}
+setmetatable(custom, {__iter = fun (self) {
+  assert(self == custom)
+  local close = setmetatable({}, {__close = fun () { closed = true }})
+  local i = 0
+  return fun () {
+    i += 1
+    if (i > 2) { return null }
+    return i * 10, i, "extra"
+  }, null, null, close
+}})
+count = 0
+for (value, index, extra in custom) {
+  count += 1
+  assert(value == count * 10 and index == count and extra == "extra")
+}
+assert(count == 2 and closed)
+
+closed = false
+for (value in custom) { break }
+assert(closed)
+
+local one = setmetatable({}, {__iter = fun () {
+  local n = 0
+  return fun () {
+    n += 1
+    if (n <= 3) { return n }
+  }
+}})
+total = 0
+for (value in one) { total += value }
+assert(total == 6)
+
+total = 0
+for (value in range(4)) { total += value }
+assert(total == 6)
+assert(not pcall(fun () { for (value in 5) { } }))
+local roundtrip = assert(load(string.dump(fun () {
+  local sum = 0
+  for (index, value in [1, 2, 3]) { sum += value }
+  return sum
+})))
+assert(roundtrip() == 6)
+
+local stopped = setmetatable({}, {__iter = fun () {
+  return fun () { return null, "second result" }
+}})
+for (key, value in stopped) { error("null first result must stop iteration") }
+
+print("iteration OK")

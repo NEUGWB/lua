@@ -97,7 +97,7 @@ local fun DC (x) {
 
 
 local fun createfiles (files, preextras, posextras) {
-  for ( n,c in pairs(files) ) {
+  for (n, c in files ) {
     io.output(D(n))
     io.write(string.format(preextras, n))
     io.write(c)
@@ -107,7 +107,7 @@ local fun createfiles (files, preextras, posextras) {
 }
 
 local fun removefiles (files) {
-  for ( n in pairs(files) ) {
+  for (n in files ) {
     os.remove(D(n))
   }
 }
@@ -336,7 +336,7 @@ do {  print("testing external strings")
   package.cpath = DC"?"
   local lib2 = require"lib2-v2"
   local t = {}
-  for ( _, len in ipairs{0, 10, 39, 40, 41, 1000} ) {
+  for (_, len in [0, 10, 39, 40, 41, 1000]) {
     local str = string.rep("a", len)
     local str1 = lib2.newstr(str)
     assert(str == str1)

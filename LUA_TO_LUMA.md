@@ -32,7 +32,8 @@ Windows 下可运行 `luma.exe example.luma`。若只想用单文件、ANSI C89
 | `if x then ... elseif y then ... else ... end` | `if (x) { ... } elseif (y) { ... } else { ... }` | 圆括号和花括号必需。 |
 | `while x do ... end` | `while (x) { ... }` | 同上。 |
 | `for i = 1, 3 do ... end` | `for (i = 1, 3) { ... }` | 范围仍包含终点。 |
-| `for k, v in pairs(t) do ... end` | `for (k, v in pairs(t)) { ... }` | 泛型 `for` 同样要括号。 |
+| `for k, v in pairs(t) do ... end` | `for (k, v in t) { ... }` | 直接遍历 table 先给键，再给值。 |
+| `for i, v in ipairs(a) do ... end` | `for (i, v in a) { ... }` | array 下标从 0 开始，也会遍历空洞。 |
 | `do ... end` | `do { ... }` | 作用域块。 |
 | `repeat ... until cond` | `repeat { ... }` | 变为无条件循环；用 `if (cond) { break }` 退出。 |
 | 无 `continue` | `continue` | 支持 `for`、`while`、`repeat`。 |
@@ -78,8 +79,10 @@ assert(#packed == 2)
 
 array 是动态长度，但普通下标读写必须落在 `[0, #a - 1]` 内；越界会报错，即使底层还有容量。
 需要扩容时使用 `array.resize(a, n)`、`array.push` 或 `array.insert`。写入
-`null` 不缩短长度。`pairs(a)` 会遍历
-空洞，`ipairs(a)` 在首个空洞处停止。array 方法通过类型的 `__index`
+`null` 不缩短长度。`for (index, value in a)` 会遍历每个位置，包括空洞；
+只接收一个变量时得到下标。table 同样先返回键，再返回值。`pairs` 和 `ipairs`
+已移除；自定义 table 或 userdata 可用 `__iter(self)` 返回迭代函数、状态、
+初始控制值及可选的关闭值。array 方法通过类型的 `__index`
 提供，可写 `a:sort()`；普通代码不能给单个 array 改元表。`tostring(a)`
 会展示类似 `[1, "x", null]` 的内容；循环引用显示为 `<cycle>`。
 详见 [ARRAY.md](ARRAY.md)。

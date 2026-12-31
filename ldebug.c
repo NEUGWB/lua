@@ -457,6 +457,10 @@ static int findsetreg (const Proto *p, int lastpc, int reg) {
         change = (a <= reg && reg <= a + b);
         break;
       }
+      case OP_ITERPREP: {  /* prepare iterator and its state */
+        change = (a <= reg && reg <= a + 3);
+        break;
+      }
       case OP_TFORCALL: {  /* affect all regs above its base */
         change = (reg >= a + 2);
         break;
@@ -624,6 +628,9 @@ static const char *funcnamefromcode (lua_State *L, const Proto *p,
       *name = "for iterator";
        return "for iterator";
     }
+    case OP_ITERPREP:
+      tm = TM_ITER;
+      break;
     /* other instructions can do calls through metamethods */
     case OP_SELF: case OP_GETTABUP: case OP_GETTABLE:
     case OP_GETI: case OP_GETFIELD:

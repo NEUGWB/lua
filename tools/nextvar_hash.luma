@@ -2,7 +2,7 @@
 -- old array/hash split, while preserving numeric-key and iterator tests.
 local fun countentries (t) {
   local n = 0
-  for (_ in pairs(t)) { n += 1 }
+  for (_ in t) { n += 1 }
   return n
 }
 
@@ -48,29 +48,28 @@ do {
   checkhash(t, 100)
 }
 
--- ipairs still walks numeric keys of a table, starting at one.
+-- Arrays yield indices and values; tables yield keys and values.
 local x = 0
-for (k, v in ipairs{10, 20, 30; x = 12}) {
+for (k, v in [10, 20, 30]) {
+  assert(k == x and v == (x + 1) * 10)
   x += 1
-  assert(k == x and v == x * 10)
 }
-for (_ in ipairs{x = 12, y = 24}) { assert(false) }
+assert(x == 3)
+x = 0
+for (k, v in {x = 12, y = 24}) {
+  assert(v == ({x = 12, y = 24})[k])
+  x += 1
+}
+assert(x == 2)
 x = false
 local i = 0
-for (k, v in ipairs{true, false, true, false}) {
+for (k, v in [true, false, true, false]) {
   i += 1
   x = not x
   assert(x == v)
 }
 assert(i == 4)
-assert(type(ipairs{}) == "function" and ipairs{} == ipairs{})
-do {
-  local f = ipairs{}
-  local k, v = f({[math.mininteger] = 10}, math.maxinteger)
-  assert(k == math.mininteger and v == 10)
-  k, v = f({[math.mininteger] = 10}, k)
-  assert(k == null)
-}
+assert(next({[math.mininteger] = 10}) == math.mininteger)
 
 -- Deleted entries and fresh insertions must keep the hash usable.
 do {
@@ -87,11 +86,11 @@ do {
 
 if (T) {
   local debug = require "debug"
-  for (_, lib in ipairs{coroutine, debug, io, math, os, package,
+  for (_, lib in {coroutine, debug, io, math, os, package,
                         string, table, array, utf8}) {
     checkhash(lib)
   }
-  for (_, n in ipairs{0, 1, 2, 3, 7, 16, 31, 100, 257, 1001}) {
+  for (_, n in {0, 1, 2, 3, 7, 16, 31, 100, 257, 1001}) {
     local t = table.create(n)
     checkhash(t, n)
     for (j = 1, n) { t[j] = j }

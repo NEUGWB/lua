@@ -422,7 +422,7 @@ do {   -- testing single trace of coroutines
   repeat { if ( not coroutine.resume(co)) { break } }
   local correcttrace = {"call", "line", "call", "return", "line", "return"}
   assert(#trace == #correcttrace)
-  for ( k, v in pairs(trace) ) {
+  for (k, v in trace ) {
     assert(v == correcttrace[k])
   }
 }

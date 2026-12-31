@@ -34,7 +34,8 @@ use `gcc -O2 -std=c89 -DLUA_USE_C89 -o luma onelua.c -lm`. `require` looks for
 | `if x then ... elseif y then ... else ... end` | `if (x) { ... } elseif (y) { ... } else { ... }` | Parentheses and braces are required. |
 | `while x do ... end` | `while (x) { ... }` | Parentheses and braces are required. |
 | `for i = 1, 3 do ... end` | `for (i = 1, 3) { ... }` | The range still includes its endpoint. |
-| `for k, v in pairs(t) do ... end` | `for (k, v in pairs(t)) { ... }` | Generic `for` also needs parentheses. |
+| `for k, v in pairs(t) do ... end` | `for (k, v in t) { ... }` | Direct table iteration yields key, then value. |
+| `for i, v in ipairs(a) do ... end` | `for (i, v in a) { ... }` | Array indices start at zero, and iteration includes holes. |
 | `do ... end` | `do { ... }` | Scoped block. |
 | `repeat ... until cond` | `repeat { ... }` | Now unconditional; exit with `if (cond) { break }`. |
 | No `continue` | `continue` | Works in `for`, `while`, and `repeat`. |
@@ -84,8 +85,11 @@ assert(#packed == 2)
 Arrays have dynamic lengths, but ordinary indexed reads and writes must stay
 within `[0, #a - 1]`; either raises an error outside that range. Use
 `array.resize(a, n)` or `array.push`/`array.insert` to grow an array.
-Assigning `null` does not shorten it. `pairs(a)`
-visits holes, while `ipairs(a)` stops at the first hole. Array methods are
+Assigning `null` does not shorten it. `for (index, value in a)` visits every
+slot, including holes. A single variable receives the index. Tables also
+yield key then value. `pairs` and `ipairs` have been removed. Custom tables
+or userdata can define `__iter(self)` to return an iterator function, state,
+initial control value, and optional closing value. Array methods are
 provided through the type's `__index`, so `a:sort()` works. Ordinary code
 cannot assign a metatable to an individual array. `tostring(a)` displays
 contents such as `[1, "x", null]`; cycles appear as `<cycle>`. See

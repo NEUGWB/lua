@@ -30,9 +30,10 @@ the array has enough allocated capacity. Writes require an integer, including
 a floating point value exactly equal to an integer. An array can contain
 holes (`null`) at any position within its
 length; `array.create(n)` creates `n` holes. Assigning `null` does not shorten
-the array; use `array.resize(a, n)` to change its length explicitly. `pairs` visits every
-index, including those with `null` values. `ipairs` stops at the first `null`
-entry, as it does for tables.
+the array; use `array.resize(a, n)` to change its length explicitly. Direct
+iteration visits every index, including holes: `for (index, value in a)`
+yields the zero-based index and its value. Empty positions have
+`value == null`. A single variable receives the index.
 
 Array literals use brackets: `[]`, `[1, 2, 3]`, and `[1, null, 3]`.
 The final expression may return multiple values, so `[...]` captures all

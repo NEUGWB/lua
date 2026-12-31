@@ -86,7 +86,7 @@ assert(b:xxx(10, 12) == 22)   -- pushself with non-constant index
 b["xxx"] = undef
 
 local s = 0; local n=0
-for ( a,b in pairs(b) ) { s=s+b; n=n+1 }
+for (a, b in b ) { s=s+b; n=n+1 }
 -- with 32-bit floats, exact value of 's' depends on summation order
 assert(81800000.0 < s and s < 81860000 and n == 70001)
 

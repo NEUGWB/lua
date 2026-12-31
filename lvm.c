@@ -286,6 +286,17 @@ static int floatforloop (lua_State *L, StkId ra) {
 }
 
 
+/* Default iterator for tables and arrays: key first, value second. */
+static int iteraux (lua_State *L) {
+  lua_settop(L, 2);
+  if (lua_next(L, 1))
+    return 2;
+  lua_pushnil(L);
+  lua_pushnil(L);
+  return 2;
+}
+
+
 /*
 ** Finish the table access 'val = t[key]' and return the tag of the result.
 */
@@ -935,7 +946,7 @@ void luaV_finishOp (lua_State *L) {
     }
     default: {
       /* only these other opcodes can yield */
-      lua_assert(op == OP_TFORCALL || op == OP_CALL ||
+      lua_assert(op == OP_ITERPREP || op == OP_TFORCALL || op == OP_CALL ||
            op == OP_TAILCALL || op == OP_SETTABUP || op == OP_SETTABLE ||
            op == OP_SETI || op == OP_SETFIELD);
       break;
@@ -1902,6 +1913,24 @@ void luaV_execute (lua_State *L, CallInfo *ci) {
           pc += GETARG_Bx(i) + 1;  /* skip the loop */
         vmbreak;
       }
+      vmcase(OP_ITERPREP) {
+        StkId ra = RA(i);
+        const TValue *tm = luaT_gettmbyobj(L, s2v(ra), TM_ITER);
+        if (!notm(tm)) {  /* object supplies an iterator? */
+          setobjs2s(L, ra + 1, ra);  /* pass object to '__iter' */
+          setobj2s(L, ra, tm);
+          L->top.p = ra + 2;
+          ProtectNT(luaD_call(L, ra, 4));
+          updatestack(ci);
+        }
+        else if (ttistable(s2v(ra)) || ttisarray(s2v(ra))) {
+          setobjs2s(L, ra + 1, ra);  /* state is the collection */
+          setfvalue(s2v(ra), iteraux);
+          setnilvalue(s2v(ra + 2));
+          setnilvalue(s2v(ra + 3));
+        }
+        vmbreak;
+      }
       vmcase(OP_TFORPREP) {
        /* before: 'ra' has the iterator function, 'ra + 1' has the state,
           'ra + 2' has the initial value for the control variable, and
@@ -1930,11 +1959,11 @@ void luaV_execute (lua_State *L, CallInfo *ci) {
            return will be the new value for the control variable.
         */
         StkId ra = RA(i);
-        setobjs2s(L, ra + 5, ra + 3);  /* copy the control variable */
+        setobjs2s(L, ra + 5, ra + 3);  /* copy control variable */
         setobjs2s(L, ra + 4, ra + 1);  /* copy state */
         setobjs2s(L, ra + 3, ra);  /* copy function */
         L->top.p = ra + 3 + 3;
-        ProtectNT(luaD_call(L, ra + 3, GETARG_C(i)));  /* do the call */
+        ProtectNT(luaD_call(L, ra + 3, GETARG_C(i)));
         updatestack(ci);  /* stack may have changed */
         i = *(pc++);  /* go to next instruction */
         lua_assert(GET_OPCODE(i) == OP_TFORLOOP && ra == RA(i));

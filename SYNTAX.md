@@ -26,10 +26,22 @@ Blocks use braces. Condition and `for` headers require parentheses:
 | Branch | `if (cond) { ... } elseif (cond) { ... } else { ... }` |
 | Conditional loop | `while (cond) { ... }` |
 | Numeric loop | `for (i = first, last, step) { ... }` |
-| Generic loop | `for (key, value in iterator) { ... }` |
+| Generic loop | `for (index, value in array) { ... }` or `for (key, value in table) { ... }` |
 | Unconditional loop | `repeat { ... }` |
 | Scoped block | `do { ... }` |
 | Function | `fun name(args) { ... }` |
+
+Tables and arrays can be used directly after `in`. Both yield index/key then
+value; one variable receives the index/key. Array iteration includes
+`null` holes, which do not stop the loop because the index is never `null`.
+The `pairs` and `ipairs` globals are removed; `next` remains available for
+raw traversal.
+
+For a custom table or userdata, `__iter(self)` can return an iterator function,
+state, initial control value, and optional closing value. The iterator may
+return any number of values; its first result controls when iteration ends
+(`null` stops it). The closing value is closed when the loop exits. Existing
+iterator functions and iterator tuples still work, including `range(n)`.
 
 `range(stop)` and `range(start, stop[, step])` return integer iterators for
 generic `for`. The start is included and the stop is excluded, so

@@ -22,7 +22,7 @@ for (i = 0, 5) {
 assert(sum == 9)
 
 local seen = []
-for (i, value in ipairs([10, 20, 30, 40])) {
+for (i, value in [10, 20, 30, 40]) {
   if (i % 2 == 0) { continue }
   array.push(seen, value)
 }

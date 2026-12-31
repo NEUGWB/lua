@@ -1856,6 +1856,7 @@ static void forlist (LexState *ls, TString *indexname) {
   adjustlocalvars(ls, 3);  /* start scope for internal variables */
   marktobeclosed(fs);  /* last internal var. must be closed */
   luaK_checkstack(fs, 2);  /* extra space to call iterator */
+  luaK_codeABC(fs, OP_ITERPREP, base, 0, 0);
   forbody(ls, base, line, nvars - 3, 1);
 }
 

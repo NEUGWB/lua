@@ -345,11 +345,12 @@ OP_ERRNNIL,/*	A Bx	raise error if R[A] ~= nil (K[Bx - 1] is global name)*/
 OP_VARARGPREP,/* 	(adjust varargs)				*/
 
 OP_EXTRAARG,/*	Ax	extra (larger) argument for previous opcode	*/
-OP_NEWARRAY/*	A vB vC k	R[A] := array of size vC		*/
+OP_NEWARRAY,/*	A vB vC k	R[A] := array of size vC		*/
+OP_ITERPREP/* A	prepare a direct iterable for a generic loop */
 } OpCode;
 
 
-#define NUM_OPCODES	((int)(OP_NEWARRAY) + 1)
+#define NUM_OPCODES	((int)(OP_ITERPREP) + 1)
 
 
 

@@ -261,7 +261,7 @@ do {  -- test nil as false
 
 local fun rawSet(x) {
   local y = {}
-  for ( _,k in pairs(x) ) { y[k] = 1 }
+  for (_, k in x ) { y[k] = 1 }
   return y
 }
 
@@ -270,7 +270,7 @@ local fun Set(x) {
 }
 
 t.__lt = fun (a,b) {
-  for ( k in pairs(a) ) {
+  for (k in a ) {
     if ( not b[k] ) { return false }
     b[k] = undef
   }
@@ -278,7 +278,7 @@ t.__lt = fun (a,b) {
 }
 
 t.__le = fun (a,b) {
-  for ( k in pairs(a) ) {
+  for (k in a ) {
     if ( not b[k] ) { return false }
   }
   return true
@@ -294,7 +294,7 @@ assert(not(Set{1,3} >= Set{3,5}))
 
 
 t.__eq = fun (a,b) {
-  for ( k in pairs(a) ) {
+  for (k in a ) {
     if ( not b[k] ) { return false }
     b[k] = undef
   }

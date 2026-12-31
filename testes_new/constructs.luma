@@ -69,12 +69,12 @@ do {   -- testing operators with different kinds of constants
   local operator = {"+", "-", "*", "/", "//", "%", "**",
                     "&", "|", "^", "<<", ">>",
                     "==", "!=", "<", ">", "<=", ">=",}
-  for ( _, op in ipairs(operator) ) {
+  for (_, op in operator ) {
     local f = assert(load(string.format("""return fun (x,y) {
                 return x %s y
               }""", op)))();
-    for ( _, o1 in ipairs(operand) ) {
-      for ( _, o2 in ipairs(operand) ) {
+    for (_, o1 in operand ) {
+      for (_, o2 in operand ) {
         local gab = f(o1, o2)
 
         _ENV.XX = o1
@@ -361,9 +361,9 @@ local cases <const> = {}
 local fun createcases (n) {
   local res = {}
   for ( i = 1, n - 1 ) {
-    for ( _, v1 in ipairs(cases[i]) ) {
-      for ( _, v2 in ipairs(cases[n - i]) ) {
-        for ( _, op in ipairs(binops) ) {
+    for (_, v1 in cases[i] ) {
+      for (_, v2 in cases[n - i] ) {
+        for (_, op in binops ) {
             local t = {
               "(" .. v1[1] .. op[1] .. v2[1] .. ")",
               op[2](v1[2], v2[2])
@@ -386,7 +386,7 @@ print("+")
 
 local i = 0
 for ( n = 1, level ) {
-  for ( _, v in pairs(cases[n]) ) {
+  for (_, v in cases[n] ) {
     local s = v[1]
     local p = load("global IX;" .. string.format(prog, s, s), "")
     IX = false

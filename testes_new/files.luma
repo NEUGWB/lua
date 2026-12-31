@@ -805,7 +805,7 @@ if ( not _port ) {
     {progname .. ' -e "os.exit(20, true)"', "exit", 20},
   }
   print("\n(some error messages are expected now)")
-  for ( _, v in ipairs(tests) ) {
+  for (_, v in tests ) {
     local x, y, z = io.popen(v[1]):close()
     local x1, y1, z1 = os.execute(v[1])
     assert(x == x1 and y == y1 and z == z1)

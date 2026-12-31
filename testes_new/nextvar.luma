@@ -17,7 +17,7 @@ local fun checkerror (msg, f, ...) {
 -- old array/hash split, while preserving numeric-key and iterator tests.
 local fun countentries (t) {
   local n = 0
-  for (_ in pairs(t)) { n += 1 }
+  for (_ in t) { n += 1 }
   return n
 }
 
@@ -63,29 +63,28 @@ do {
   checkhash(t, 100)
 }
 
--- ipairs still walks numeric keys of a table, starting at one.
+-- Arrays yield indices and values; tables yield keys and values.
 local x = 0
-for (k, v in ipairs{10, 20, 30; x = 12}) {
+for (k, v in [10, 20, 30]) {
+  assert(k == x and v == (x + 1) * 10)
   x += 1
-  assert(k == x and v == x * 10)
 }
-for (_ in ipairs{x = 12, y = 24}) { assert(false) }
+assert(x == 3)
+x = 0
+for (k, v in {x = 12, y = 24}) {
+  assert(v == ({x = 12, y = 24})[k])
+  x += 1
+}
+assert(x == 2)
 x = false
 local i = 0
-for (k, v in ipairs{true, false, true, false}) {
+for (k, v in [true, false, true, false]) {
   i += 1
   x = not x
   assert(x == v)
 }
 assert(i == 4)
-assert(type(ipairs{}) == "function" and ipairs{} == ipairs{})
-do {
-  local f = ipairs{}
-  local k, v = f({[math.mininteger] = 10}, math.maxinteger)
-  assert(k == math.mininteger and v == 10)
-  k, v = f({[math.mininteger] = 10}, k)
-  assert(k == null)
-}
+assert(next({[math.mininteger] = 10}) == math.mininteger)
 
 -- Deleted entries and fresh insertions must keep the hash usable.
 do {
@@ -102,11 +101,11 @@ do {
 
 if (T) {
   local debug = require "debug"
-  for (_, lib in ipairs{coroutine, debug, io, math, os, package,
+  for (_, lib in {coroutine, debug, io, math, os, package,
                         string, table, array, utf8}) {
     checkhash(lib)
   }
-  for (_, n in ipairs{0, 1, 2, 3, 7, 16, 31, 100, 257, 1001}) {
+  for (_, n in {0, 1, 2, 3, 7, 16, 31, 100, 257, 1001}) {
     local t = table.create(n)
     checkhash(t, n)
     for (j = 1, n) { t[j] = j }
@@ -169,7 +168,7 @@ local fun find (name) {
 }
 
 local fun find1 (name) {
-  for ( n,v in pairs(_G) ) {
+  for (n, v in _G ) {
     if ( n==name ) { return v }
   }
   return null  -- not found
@@ -189,9 +188,7 @@ assert(xxx==find("xxx"))
 -- invalid key to 'next'
 checkerror("invalid key", next, {10,20}, 3)
 
--- both 'pairs' and 'ipairs' need an argument
-checkerror("bad argument", pairs)
-checkerror("bad argument", ipairs)
+assert(pairs == null and ipairs == null)
 
 print('+')
 
@@ -203,7 +200,7 @@ for ( i=0,10000 ) {
 }
 
 local n = {n=0}
-for ( i,v in pairs(a) ) {
+for (i, v in a ) {
   n.n = n.n+1
   assert(i and v and a[i] == v)
 }
@@ -212,8 +209,8 @@ a = null
 
 do {   -- clear global table
   local a = {}
-  for ( n,v in pairs(_G) ) { a[n]=v }
-  for ( n,v in pairs(a) ) {
+  for (n, v in _G ) { a[n]=v }
+  for (n, v in a ) {
     if ( not package.loaded[n] and type(v) != "function" and
        not string.find(n, "^[%u_]") ) {
       _G[n] = undef
@@ -228,8 +225,8 @@ do {   -- clear global table
 local fun checknext (a) {
   local b = {}
   do { local k,v = next(a); while ( k ) { b[k] = v; k,v = next(a,k) } }
-  for ( k,v in pairs(b) ) { assert(a[k] == v) }
-  for ( k,v in pairs(a) ) { assert(b[k] == v) }
+  for (k, v in b ) { assert(a[k] == v) }
+  for (k, v in a ) { assert(b[k] == v) }
 }
 
 checknext{1,x=1,y=2,z=3}
@@ -249,7 +246,7 @@ for ( i=0,40 ) {
 -- 'maxn' is now deprecated, but it is easily defined in Lua
 fun table.maxn (t) {
   local max = 0
-  for ( k in pairs(t) ) {
+  for (k in t ) {
     max = (type(k) == 'number') and math.max(max, k) or max
   }
   return max
@@ -285,7 +282,7 @@ do {    -- testing 'next' with all kinds of keys
     [{}] = 10,                      -- table
   }
   local b = {}; for ( i = 1, 10 ) { b[i] = true }
-  for ( k, v in pairs(a) ) {
+  for (k, v in a ) {
     assert(b[v]); b[v] = undef
   }
   assert(next(b) == null)        -- 'b' now is empty
@@ -297,7 +294,7 @@ local t = {[{1}] = 1, [{2}] = 2, [string.rep("x ", 4)] = 3,
            [100.3] = 4, [4] = 5}
 
 local n = 0
-for ( k, v in pairs( t ) ) {
+for (k, v in t ) {
   n = n+1
   assert(t[k] == v)
   t[k] = undef
@@ -311,7 +308,7 @@ do {
   print("testing next x GC of deleted keys")
   -- bug in 5.4.1
   local co = coroutine.wrap(fun (t) {
-    for ( k, v in pairs(t) ) {
+    for (k, v in t ) {
         local k1 = next(t)    -- all previous keys were deleted
         assert(k == k1)       -- current key is the first in the table
         t[k] = null
@@ -402,7 +399,7 @@ assert(next(a,null) == 1000 and next(a,1000) == null)
 assert(next({}) == null)
 assert(next({}, null) == null)
 
-for ( a,b in pairs{} ) { error"not here" }
+for (a, b in {} ) { error"not here" }
 for ( i=1,0 ) { error'not here' }
 for ( i=0,1,-1 ) { error'not here' }
 a = null; for ( i=1,1 ) { assert(not a); a=1 }; assert(a)
@@ -448,8 +445,8 @@ do {   -- attempt to change the control variable
   local st, msg = load "for (i = 1, 10) { i = 10 }"
   assert(not st and string.find(msg, "assign to const variable 'i'"))
 
-  local st, msg = load "for (v, k in pairs{}) { v = 10 }"
-  assert(not st and string.find(msg, "assign to const variable 'v'"))
+  local st, msg = load "for (k, v in {}) { k = 10 }"
+  assert(not st and string.find(msg, "assign to const variable 'k'"))
 }
 
 -- conversion
@@ -597,12 +594,9 @@ assert(x == 5)
 
 
 
--- testing __pairs and __ipairs metamethod
+-- testing __iter metamethod
 a = {}
-do {
-  local x,y,z = pairs(a)
-  assert(type(x) == 'function' and y == a and z == null)
-}
+assert(next(a) == null)
 
 local fun foo (e,i) {
   assert(e == a)
@@ -616,46 +610,55 @@ local fun foo1 (e,i) {
 }
 
 local closed = false
-setmetatable(a, {__pairs = fun (x) {
+setmetatable(a, {__iter = fun (x) {
   local tbc = setmetatable({}, {__close = fun () { closed = true }})
   return foo, x, 0, tbc
  }})
 
 local i = 0
-for ( k,v in pairs(a) ) {
+for (v, k in a ) {
   i = i + 1
-  assert(k == i and v == k+1)
+  assert(v == i and k == i + 1)
 }
 assert(closed)   -- 'tbc' has been closed
 
 a.n = 5
 a[3] = 30
 
--- testing ipairs with metamethods
+-- testing direct iteration with metamethods
 a = {n=10}
 setmetatable(a, { __index = fun (t,k) {
                      if ( k <= t.n ) { return k * 10 }
+                  },
+                  __iter = fun (t) {
+                    local k = 0
+                    return fun () {
+                      k += 1
+                      if (k <= t.n) { return t[k], k }
+                    }
                   }})
 i = 0
-for ( k,v in ipairs(a) ) {
+for (v, k in a ) {
   i = i + 1
   assert(k == i and v == i * 10)
 }
 assert(i == a.n)
 
 
--- testing yield inside __pairs
+-- testing yield inside __iter
 do {
-  local t = setmetatable({10, 20, 30}, {__pairs = fun (t) {
+  local t = setmetatable({10, 20, 30}, {__iter = fun (t) {
     local inc = coroutine.yield()
-    return fun (t, i) {
-             if ( i > 1 ) { return i - inc, t[i - inc]  } else { return null }
-           }, t, #t + 1
+    local i = #t + 1
+    return fun () {
+             i -= inc
+             if (i >= 1) { return t[i], i }
+           }
   }})
 
   local res = {}
   local co = coroutine.wrap(fun () {
-    for ( i,p in pairs(t) ) { res[#res + 1] = p }
+    for (p, i in t ) { res[#res + 1] = p }
   })
 
   co()     -- start coroutine

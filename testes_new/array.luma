@@ -66,22 +66,22 @@ assert(rawget(a, 0) == "zero")
 assert(not pcall(rawget, a, 4))
 
 local n = 0
-for (i, v in ipairs(a)) {
+for (i, v in a) {
+  assert(i == n and v == a[i])
   n = n + 1
-  assert(i == 0 and v == "zero")
 }
-assert(n == 1)
+assert(n == 4)
 local full = [10, 20]
 n = 0
-for (i, v in ipairs(full)) {
+for (i, v in full) {
   assert(i == n and v == (n + 1) * 10)
   n = n + 1
 }
 assert(n == 2)
-for (i, v in ipairs([])) { error("empty array must not iterate") }
+for (i, v in []) { error("empty array must not iterate") }
 
 local count = 0
-for (i, v in pairs(a)) {
+for (i, v in a) {
   count = count + 1
   assert(i == count - 1)
   assert(v == ({[0] = "zero", [3] = 4})[i])
@@ -208,7 +208,7 @@ assert(t[2] == null)
 t[2] = 2
 assert(#t == 3)
 count = 0
-for (k, v in pairs(t)) {
+for (k, v in t) {
   assert(k == v)
   count = count + 1
 }

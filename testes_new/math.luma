@@ -6,7 +6,7 @@ print("testing numbers and math lib")
 local math = require "math"
 local string = require "string"
 
-global<const> print, assert, pcall, type, pairs, load, rawget
+global<const> print, assert, pcall, type, load, rawget
 global<const> tonumber, tostring, select, _G
 
 local<const> minint, maxint = math.mininteger, math.maxinteger
@@ -139,10 +139,10 @@ assert(maxint * maxint * maxint == maxint)
 
 -- testing floor division and conversions
 
-for ( _, i in pairs{-16, -15, -3, -2, -1, 0, 1, 2, 3, 15} ) {
-  for ( _, j in pairs{-16, -15, -3, -2, -1, 1, 2, 3, 15} ) {
-    for ( _, ti in pairs{0, 0.0} ) {     -- try 'i' as integer and as float
-      for ( _, tj in pairs{0, 0.0} ) {   -- try 'j' as integer and as float
+for (_, i in [-16, -15, -3, -2, -1, 0, 1, 2, 3, 15]) {
+  for (_, j in [-16, -15, -3, -2, -1, 1, 2, 3, 15]) {
+    for (_, ti in [0, 0.0]) {     -- try 'i' as integer and as float
+      for (_, tj in [0, 0.0]) {   -- try 'j' as integer and as float
         local x = i + ti
         local y = j + tj
           assert(i//j == math.floor(i/j))
@@ -701,8 +701,7 @@ assert(eq(math.sin(10), math.sin(10%(2*math.pi))))
 
 
 do {  print("testing ldexp/frexp")
-  global ipairs
-  for ( _, x in ipairs{0, 10, 32, -math.pi, 1e10, 1e-10, math.huge, -math.huge} ) {
+  for (_, x in [0, 10, 32, -math.pi, 1e10, 1e-10, math.huge, -math.huge]) {
     local m, p = math.frexp(x)
     assert(math.ldexp(m, p) == x)
     local am = math.abs(m)
@@ -757,7 +756,7 @@ do {   -- testing floor & ceil
   assert(math.ceil(1e50) == 1e50)
   assert(math.floor(-1e50) == -1e50)
   assert(math.ceil(-1e50) == -1e50)
-  for ( _, p in pairs{31,32,63,64} ) {
+  for (_, p in {31,32,63,64} ) {
     assert(math.floor(2**p) == 2**p)
     assert(math.floor(2**p + 0.5) == 2**p)
     assert(math.ceil(2**p) == 2**p)
@@ -1133,9 +1132,8 @@ do {
   -- different numbers should print differently.
   -- check pairs of floats with minimum detectable difference
   local p = floatbits - 1
-  global ipairs
   for ( i = 1, maxexp - 1 ) {
-    for ( _, i in ipairs{-i, i} ) {
+    for (_, i in [-i, i]) {
       local x = 2**i
       local diff = 2**(i - p)   -- least significant bit for 'x'
       local y = x + diff

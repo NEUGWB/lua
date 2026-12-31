@@ -99,6 +99,7 @@ static const char *const opnames[] = {
   "VARARGPREP",
   "EXTRAARG",
   "NEWARRAY",
+  "ITERPREP",
   NULL
 };
 

@@ -252,7 +252,7 @@ hello\r\n\
 return require"debug".getinfo(1).currentline
 """
 
-for ( _, n in pairs{"\n", "\r", "\n\r", "\r\n"} ) {
+for (_, n in {"\n", "\r", "\n\r", "\r\n"} ) {
   local prog, nn = string.gsub(prog, "\n", n)
   assert(dostring(prog) == nn)
   assert(_G.x == "hi\n" and _G.y == "\nhello\r\n\n")
@@ -287,7 +287,7 @@ local len = 4
 local fun gen (c, n) {
   if ( n==0 ) { coroutine.yield(c)
   } else {
-    for ( _, a in pairs(x) ) {
+    for (_, a in x ) {
       gen(c..a, n-1)
     }
   }

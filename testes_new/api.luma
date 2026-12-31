@@ -794,10 +794,10 @@ do {   -- indices out of range
   assert(v == null and not p)
 }
 local t = {true, false, 4.56, print, {}, b, "XYZ"}
-for ( k, v in ipairs(t) ) {
+for (k, v in t ) {
   debug.setuservalue(b, v, k)
 }
-for ( k, v in ipairs(t) ) {
+for (k, v in t ) {
   local v1, p = debug.getuservalue(b, k)
   assert(v1 == v and p)
 }
@@ -1039,7 +1039,7 @@ x = T.udataval(x)
 collectgarbage()
 -- old `x' cannot be collected (`a' still uses it)
 assert(#cl == 0)
-for ( n in pairs(a) ) { a[n] = undef }
+for (n in a ) { a[n] = undef }
 collectgarbage()
 assert(#cl == 1 and cl[0] == x)   -- old `x' must be collected
 

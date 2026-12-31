@@ -110,6 +110,7 @@ static const void *const disptab[NUM_OPCODES] = {
 &&L_OP_ERRNNIL,
 &&L_OP_VARARGPREP,
 &&L_OP_EXTRAARG,
-&&L_OP_NEWARRAY
+&&L_OP_NEWARRAY,
+&&L_OP_ITERPREP
 
 };
