@@ -6,8 +6,6 @@ print("testing numbers and math lib")
 local math = require "math"
 local string = require "string"
 
-global none
-
 global<const> print, assert, pcall, type, pairs, load, rawget
 global<const> tonumber, tostring, select, _G
 

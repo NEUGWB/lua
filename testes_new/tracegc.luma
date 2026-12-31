@@ -11,8 +11,6 @@ local stderr, collectgarbage = io.stderr, collectgarbage
 -- a finalizer
 local setmetatable = require"debug".setmetatable
 
-global none
-
 local active = false
 
 

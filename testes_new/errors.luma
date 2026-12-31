@@ -529,9 +529,9 @@ stxlineerror("""
 """, 2, "already defined")
 
 stxlineerror("""
-global none
-local x = b
-""", 2, "not declared")
+global marker
+b = 1
+""", 2, "const variable 'b'")
 
 stxlineerror("""
 local <close> a, b

@@ -302,9 +302,10 @@ local fun checkerr (code, err) {
 do {
   global T<const>
 
-  -- globals must be declared, after a global declaration
-  checkerr("global none; X = 1", "variable 'X'")
-  checkerr("global none; fun XX() {}", "variable 'XX'")
+  -- other globals remain readable but cannot be assigned
+  checkerr("global marker; X = 1", "const variable 'X'")
+  checkerr("global marker; fun XX() {}", "const variable 'XX'")
+  assert(assert(load("global marker; return X"))() == _ENV.X)
 
   -- global variables cannot be to-be-closed
   checkerr("global X<close>", "cannot be")
@@ -320,10 +321,10 @@ do {
   -- '_ENV' cannot be global
   checkerr("global _ENV, a; a = 10", "variable 'a'")
 
-  -- global declarations inside functions
+  -- undeclared globals stay read-only inside functions
   checkerr("""
-    global none
-    local fun foo () { XXX = 1 }   --< ERROR""", "variable 'XXX'")
+    global marker
+    local fun foo () { XXX = 1 }   --< ERROR""", "const variable 'XXX'")
 
   if ( not T ) {  -- when not in "test mode", "global" isn't reserved
     assert(load("global *; global = 1; return global")() == 1)

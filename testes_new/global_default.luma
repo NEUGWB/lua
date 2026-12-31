@@ -16,18 +16,38 @@ rejects("fun x() {}", "const variable 'x'")
 rejects("return fun() { x = 1 }", "const variable 'x'")
 rejects("local y; y, x = 1, 2", "const variable 'x'")
 rejects("local _ENV = {}; x = 1", "const variable 'x'")
-rejects("global x; y = 1", "variable 'y' not declared")
+rejects("global x; y = 1", "const variable 'y'")
+rejects("global x; y += 1", "const variable 'y'")
+rejects("global x; fun y() {}", "const variable 'y'")
+rejects("global x; return fun() { y = 1 }", "const variable 'y'")
 rejects("global<const> *; x = 1", "const variable 'x'")
 rejects("global x<const> = 1; x = 2", "const variable 'x'")
+rejects("global *; global<const> x; x = 1", "const variable 'x'")
 
 assert(assert(load("local x = 1; x += 2; return x"))() == 3)
 env = {}
 assert(assert(load("global x = 1; x += 2; return x", null, "t", env))() == 3)
 assert(env.x == 3)
+env = {y = 8}
+assert(assert(load("global x = y + 1; x += y; return x, y",
+                   null, "t", env))() == 17)
+assert(env.x == 17 and env.y == 8)
+env = {}
+assert(assert(load("global none = 3; return none, absent",
+                   null, "t", env))() == 3)
+assert(env.none == 3 and env.absent == null)
 env = {}
 assert(assert(load("global *; x = 1; fun f() { return x }; return f()",
                    null, "t", env))() == 1)
 assert(env.x == 1 and type(env.f) == "function")
+env = {}
+assert(assert(load("global x = 1; global *; y = x + 1; return y",
+                   null, "t", env))() == 2)
+assert(env.x == 1 and env.y == 2)
+env = {}
+assert(assert(load("global<const> *; global x = 2; return x, absent",
+                   null, "t", env))() == 2)
+assert(env.x == 2 and env.absent == null)
 env = {}
 assert(assert(load("global fun f() { return 7 }; return f()",
                    null, "t", env))() == 7)

@@ -40,16 +40,14 @@ its value is returned. `function` is now an ordinary name.
 Each `repeat` iteration gets a fresh scope for locals declared in the body.
 The old `end` and `then` keywords, like `until`, are now ordinary names.
 
-An undeclared global can be read but not assigned. Before the first explicit
-global declaration, this behaves like `global<const> *`. It is a compile-time restriction on the
-name, not a freeze of the value it refers to; `array.insert(values, x)` and
-`config.option = x` can still modify existing objects. Declare a writable
-name with `global name` (or initialize it with `global name = value`), or use
-`global *` for Lua 5.5's permissive global-by-default behavior. `global fun
-name(args) { ... }` declares and defines a global function. Once an explicit
-`global` declaration appears in a scope, Lua 5.5's usual declaration rules
-apply: an otherwise undeclared global name is an error unless covered by a
-collective `global *` or `global<const> *` declaration.
+An undeclared global can be read but not assigned, even after other globals
+are declared. This is a compile-time restriction on the name, not a freeze of
+the value it refers to; `array.insert(values, x)` and `config.option = x` can
+still modify existing objects. Declare a writable name with `global name`
+(or initialize it with `global name = value`), or use `global *` to make all
+globals readable and writable. `global<const> *` makes all otherwise
+undeclared globals read-only. `global fun name(args) { ... }` declares and
+defines a global function.
 
 Arithmetic and bitwise compound assignments are supported for variables and
 indexed fields:

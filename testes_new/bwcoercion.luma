@@ -4,8 +4,6 @@ local strsub = string.sub
 
 local print = print
 
-global none
-
 -- Try to convert a value to an integer, without assuming any coercion.
 local fun toint (x) {
   x = tonumber(x)   -- handle numerical strings

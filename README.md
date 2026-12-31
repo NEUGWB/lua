@@ -24,10 +24,10 @@ modules by default; configure its search path with `LUMA_PATH` or
 bytecode signature is also unchanged. These names do not imply source or
 bytecode compatibility with stock Lua.
 
-The original `.lua` files in `testes/` are retained as migration inputs.
-The runnable Luma suite is in `testes_new/`, and its translator is
-`tools/translate_tests.luma`. The `manual/` directory remains the upstream
-Lua reference manual, not a complete Luma manual.
+The original `.lua` files in `testes/` are retained for reference. The Luma
+suite in `testes_new/` is maintained directly; the old translator in `tools/`
+is historical. The `manual/` directory remains the upstream Lua reference
+manual, not a complete Luma manual.
 
 Luma is not an official Lua release. Lua is developed by Lua.org and PUC-Rio;
 the original copyright and license notice remains in [lua.h](lua.h).

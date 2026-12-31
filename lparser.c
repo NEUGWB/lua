@@ -404,12 +404,9 @@ static int newupvalue (FuncState *fs, TString *name, expdesc *v) {
 ** Look for an active variable with the name 'n' in the
 ** function 'fs'. If found, initialize 'var' with it and return
 ** its expression kind; otherwise return -1. While searching,
-** var->u.info==-1 means that the preambular global declaration is
-** active (read-only by default while there is no other global declaration);
-** var->u.info==-2 means there is no active collective declaration
-** (some previous global declaration but no collective declaration);
-** and var->u.info>=0 points to the inner-most (the first one found)
-** collective declaration, if there is one.
+** var->u.info==-1 means that the default read-only global declaration
+** is active; var->u.info>=0 points to a collective declaration, if any.
+** A declaration for this name is returned directly.
 */
 static int searchvar (FuncState *fs, TString *n, expdesc *var) {
   int i;
@@ -425,8 +422,6 @@ static int searchvar (FuncState *fs, TString *n, expdesc *var) {
           init_exp(var, VGLOBAL, fs->firstlocal + i);
           return VGLOBAL;
         }
-        else if (var->u.info == -1)  /* active preambular declaration? */
-          var->u.info = -2;  /* invalidate preambular declaration */
       }
     }
     else if (eqstr(n, vd->vd.name)) {  /* found? */
@@ -523,9 +518,6 @@ static void buildvar (LexState *ls, TString *varname, expdesc *var) {
   singlevaraux(fs, varname, var, 1);
   if (var->k == VGLOBAL) {  /* global name? */
     int info = var->u.info;
-    /* still in the scope of the implicit global declaration? */
-    if (info == -2)
-      luaK_semerror(ls, "variable '%s' not declared", getstr(varname));
     buildglobal(ls, varname, var);
     if (info == -1 || ls->dyd->actvar.arr[info].vd.kind == GDKCONST)
       var->u.ind.ro = 1;  /* mark variable as read-only */

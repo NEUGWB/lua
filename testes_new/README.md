@@ -1,18 +1,9 @@
-# Translated Luma tests
+# Luma tests
 
-This directory contains the 44 Lua tests from `testes/`, translated into
-`.luma` files. The original `.lua` tests remain unchanged. Regenerate the
-Luma files from the repository root:
-
-```sh
-luma tools/translate_tests.luma
-```
-
-The converter applies general syntax changes and then the fixture-specific
-adjustments in `tools/translate_tests_fixes.luma`. The latter check their source
-context, so they must be updated if an original test changes.
-`global_default.luma` is a Luma-specific regression test and is not
-generated from `testes/`.
+These `.luma` files are the maintained Luma test suite. Some began as
+translations of the original Lua tests in `testes/`, but the languages have
+diverged; edit and run the `.luma` files directly. The old converter in
+`tools/` is historical and must not be used to regenerate this directory.
 
 Run the suite from this directory, because some tests use relative paths:
 
