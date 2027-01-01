@@ -226,7 +226,7 @@ b = {}
 for (k, v in a ) { b[k]=v }
 -- remove all indices and collect them
 for (n in b ) {
-  a[n] = undef
+  table.delete(a, n)
   assert(type(n) == 'table' and next(n) == null)
   collectgarbage()
 }
@@ -253,7 +253,7 @@ a = {}; setmetatable(a, {__mode = 'v'});
 a[1] = string.rep('b', 21)
 collectgarbage()
 assert(a[1])   -- strings are *values*
-a[1] = undef
+table.delete(a, 1)
 -- fill a with some `collectable' values (in both parts of the table)
 for ( i=[1,lim ]) { a[i] = {} }
 for ( i=[1,lim ]) { a[i..'x'] = {} }
@@ -336,7 +336,7 @@ while ( n ) { n = a[n].k[1]; i = i + 1 }
 assert(i == 100)
 x = null
 GC()
-for ( i =[ 1, 4 ]) { assert(a[i][1] == i * 10); a[i] = undef }
+for ( i =[ 1, 4 ]) { assert(a[i][1] == i * 10); table.delete(a, i) }
 assert(next(a) == null)
 
 local K = {}
@@ -468,7 +468,7 @@ do {   -- tests for string keys in weak tables
   assert(k == string.rep("a", 2**22) and v == 25)
   assert(next(a, k) == null)  -- everything else cleared
   assert(a[string.rep("b", 2**22)] == undef)
-  a[k] = undef        -- erase this last entry
+  table.delete(a, k)  -- erase this last entry
   k = null
   collectgarbage()
   assert(next(a) == null)

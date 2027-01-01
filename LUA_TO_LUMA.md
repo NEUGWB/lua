@@ -77,6 +77,23 @@ Lua 常用 table 同时充当映射和序列；Luma 将两者分开：
 长度为 `n` 的序列；`table` 库不再提供 `insert`、`sort` 等序列函数。
 `table.pack` 也已移除。
 
+table 允许保存 `null`：`t[k] = null` 不再删除键，`table.has(t, k)` 可区分
+“键存在且值为 null”和“键不存在”。删除键请用 `table.delete(t, k)`；两个函数
+都直接操作 table，不触发 `__index` 或 `__newindex`，`delete` 返回是否真的删掉了键。
+遍历会返回值为 `null` 的键，整数键的 `null` 值也计入 `#t` 的边界判断。
+例如：
+
+```luma
+local t = {x = null}
+assert(table.has(t, "x") and not table.has(t, "y"))
+assert(table.delete(t, "x") and not table.has(t, "x"))
+```
+
+C 侧对应的 `lua_rawhas(L, idx)` 和 `lua_rawdelete(L, idx)` 都消耗栈顶的键，
+返回是否存在／是否删除；仅接受 table，不触发元方法。旧代码若用赋 `null`
+清理 table（包括 `_G`、`package.loaded`），应迁移为 `table.delete`。
+array 的 `null` 空洞语义不变。
+
 ```luma
 local a = array.create(3)     -- 长度 3，三个位置都是空洞
 a[0] = "first"

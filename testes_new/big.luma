@@ -22,7 +22,7 @@ local f = assert(load(prog, null, null, env))
 
 f()
 assert(env.X[lim - 1] == lim - 1 and env.X[lim] == lim)
-for (k in env ) { env[k] = undef }
+for (k in env ) { table.delete(env, k) }
 
 -- yields during accesses larger than K (in RK)
 setmetatable(env, {

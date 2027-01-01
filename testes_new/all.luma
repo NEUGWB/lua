@@ -157,6 +157,7 @@ local dofile = fun (n, strip) {
 }
 
 dofile('global_default.luma')
+dofile('table_null.luma')
 dofile('main.luma')
 
 -- trace GC cycles

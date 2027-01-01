@@ -230,7 +230,7 @@ do {   -- testing active lines
     for (_, l in lines ) {
       local active = l + t.linedefined
       assert(t.activelines[active])
-      t.activelines[active] = undef
+      table.delete(t.activelines, active)
     }
     assert(next(t.activelines) == null)   -- no extra lines
   }
@@ -524,7 +524,7 @@ do {
       local tab = {a = 100, b = 200, c = 10, d = 20}
       for (n, v in collectlocals(2) ) {
         assert(tab[n] == v)
-        tab[n] = undef
+        table.delete(tab, n)
       }
       assert(next(tab) == null)    -- 'tab' must be empty
     }
@@ -805,7 +805,7 @@ assert(x.currentline == l.currentline and x.activelines[x.currentline])
 assert(type(x.func) == "function")
 for ( i=[x.linedefined + 1, x.lastlinedefined ]) {
   assert(x.activelines[i])
-  x.activelines[i] = undef
+  table.delete(x.activelines, i)
 }
 assert(next(x.activelines) == null)   -- no 'extra' elements
 assert(not debug.getinfo(co, 2))

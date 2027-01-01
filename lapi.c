@@ -802,6 +802,34 @@ LUA_API int lua_rawgetp (lua_State *L, int idx, const void *p) {
 }
 
 
+LUA_API int lua_rawhas (lua_State *L, int idx) {
+  Table *t;
+  int has;
+  lua_lock(L);
+  api_checkpop(L, 1);
+  t = gettable(L, idx);
+  has = luaH_has(t, s2v(L->top.p - 1));
+  L->top.p--;  /* pop key */
+  lua_unlock(L);
+  return has;
+}
+
+
+LUA_API int lua_rawdelete (lua_State *L, int idx) {
+  Table *t;
+  int deleted;
+  lua_lock(L);
+  api_checkpop(L, 1);
+  t = gettable(L, idx);
+  deleted = luaH_delete(t, s2v(L->top.p - 1));
+  if (deleted)
+    invalidateTMcache(t);
+  L->top.p--;  /* pop key */
+  lua_unlock(L);
+  return deleted;
+}
+
+
 LUA_API void lua_createtable (lua_State *L, int narray, int nrec) {
   Table *t;
   lua_lock(L);

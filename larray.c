@@ -71,7 +71,7 @@ lu_byte luaA_get (lua_State *L, Array *a, const TValue *key, TValue *res) {
     return luaA_geti(L, a, ivalue(key), res);
   if (ttisfloat(key) && luaV_flttointeger(fltvalue(key), &i, F2Ieq))
     return luaA_geti(L, a, i, res);
-  return LUA_VNIL;
+  return LUA_VEMPTY;  /* no element; string keys can name array methods */
 }
 
 

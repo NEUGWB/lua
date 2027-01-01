@@ -29,8 +29,28 @@ static int tcreate (lua_State *L) {
 }
 
 
+static int thas (lua_State *L) {
+  luaL_checktype(L, 1, LUA_TTABLE);
+  luaL_checkany(L, 2);
+  lua_settop(L, 2);
+  lua_pushboolean(L, lua_rawhas(L, 1));
+  return 1;
+}
+
+
+static int tdelete (lua_State *L) {
+  luaL_checktype(L, 1, LUA_TTABLE);
+  luaL_checkany(L, 2);
+  lua_settop(L, 2);
+  lua_pushboolean(L, lua_rawdelete(L, 1));
+  return 1;
+}
+
+
 static const luaL_Reg tab_funcs[] = {
   {"create", tcreate},
+  {"delete", tdelete},
+  {"has", thas},
   {NULL, NULL}
 };
 

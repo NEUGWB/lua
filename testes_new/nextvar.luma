@@ -32,13 +32,13 @@ local fun checkhash (t, minimum) {
 
 local a = {}
 for (i =[ 1, 100]) { a[i .. "+"] = true }
-for (i =[ 1, 100]) { a[i .. "+"] = null }
+for (i =[ 1, 100]) { table.delete(a, i .. "+") }
 for (i =[ 1, 100]) {
   a[i] = i
   assert(#a == i)
 }
 checkhash(a, 100)
-for (i =[ 5, 95]) { a[i] = null }
+for (i =[ 5, 95]) { table.delete(a, i) }
 assert(countentries(a) == 9)
 checkhash(a)
 a[129] = 1
@@ -93,7 +93,7 @@ do {
   for (i =[ 1, 1e5]) {
     local key = i .. "."
     t[key] = true
-    t[key] = null
+    table.delete(t, key)
   }
   assert(countentries(t) == 2**11 - 1)
   checkhash(t)
@@ -115,13 +115,13 @@ if (T) {
 }
 
 
--- test size operation on tables with nils
+-- Stored null values are present for table length.
 assert(#{} == 0)
-assert(#{null} == 0)
-assert(#{null, null} == 0)
-assert(#{null, null, null} == 0)
-assert(#{null, null, null, null} == 0)
-assert(#{1, 2, 3, null, null} == 3)
+assert(#{null} == 1)
+assert(#{null, null} == 2)
+assert(#{null, null, null} == 3)
+assert(#{null, null, null, null} == 4)
+assert(#{1, 2, 3, null, null} == 5)
 print'+'
 
 
@@ -162,7 +162,7 @@ local fun find (name) {
   while ( 1 ) {
     n,v = next(_G, n)
     if ( not n ) { return nofind }
-    assert(_G[n] != undef)
+    assert(table.has(_G, n))
     if ( n == name ) { return v }
   }
 }
@@ -180,7 +180,7 @@ assert(_G["print"]==find("print"))
 assert(assert==find1("assert"))
 assert(nofind==find("return"))
 assert(not find1("return"))
-_G["ret" .. "urn"] = undef
+table.delete(_G, "ret" .. "urn")
 assert(nofind==find("return"))
 _G["xxx"] = 1
 assert(xxx==find("xxx"))
@@ -213,7 +213,7 @@ do {   -- clear global table
   for (n, v in a ) {
     if ( not package.loaded[n] and type(v) != "function" and
        not string.find(n, "^[%u_]") ) {
-      _G[n] = undef
+      table.delete(_G, n)
     }
     collectgarbage()
   }
@@ -258,7 +258,7 @@ assert(table.maxn{["1000"] = true, [24.5] = 3} == 24.5)
 assert(table.maxn{[1000] = true} == 1000)
 assert(table.maxn{[10] = true, [100*math.pi] = print} == 100*math.pi)
 
-table.maxn = null
+table.delete(table, "maxn")
 
 -- int overflow
 a = {}
@@ -283,7 +283,7 @@ do {    -- testing 'next' with all kinds of keys
   }
   local b = {}; for ( i =[ 1, 10 ]) { b[i] = true }
   for (k, v in a ) {
-    assert(b[v]); b[v] = undef
+    assert(b[v]); table.delete(b, v)
   }
   assert(next(b) == null)        -- 'b' now is empty
 }
@@ -297,7 +297,7 @@ local n = 0
 for (k, v in t ) {
   n = n+1
   assert(t[k] == v)
-  t[k] = undef
+  table.delete(t, k)
   collectgarbage()
   assert(t[k] == undef)
 }
@@ -311,7 +311,7 @@ do {
     for (k, v in t ) {
         local k1 = next(t)    -- all previous keys were deleted
         assert(k == k1)       -- current key is the first in the table
-        t[k] = null
+        table.delete(t, k)
         local expected = (type(k) == "table" and k[1] or
                           type(k) == "function" and k() or
                           string.sub(k, 1, 1))
@@ -392,7 +392,7 @@ print('+')
 
 a = {}
 for ( i=[1,1000 ]) {
-  a[i] = i; a[i - 1] = undef
+  a[i] = i; table.delete(a, i - 1)
 }
 assert(next(a,null) == 1000 and next(a,1000) == null)
 

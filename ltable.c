@@ -349,8 +349,8 @@ typedef struct {
 
 /*
 ** Count keys in hash part of table 't'. As this only happens during
-** a rehash, all nodes have been used. A node can have a nil value only
-** if it was deleted after being created.
+** a rehash, all nodes have been used. A node can have an empty value
+** only if it was deleted after being created.
 */
 static void numusehash (const Table *t, Counters *ct) {
   unsigned i = sizenode(t);
@@ -578,7 +578,7 @@ static int insertkey (Table *t, const TValue *key, TValue *value) {
 
 /*
 ** Insert a key in a table where there is space for that key, the
-** key is valid, and the value is not nil.
+** key is valid.
 */
 static void newcheckedkey (Table *t, const TValue *key, TValue *value) {
   int done = insertkey(t, key, value);
@@ -589,7 +589,7 @@ static void newcheckedkey (Table *t, const TValue *key, TValue *value) {
 
 static void luaH_newkey (lua_State *L, Table *t, const TValue *key,
                                                  TValue *value) {
-  if (!ttisnil(value)) {  /* do not insert nil values */
+  if (!isempty(value)) {  /* do not insert empty values */
     int done = insertkey(t, key, value);
     if (!done) {  /* could not find a free place? */
       rehash(L, t, key);  /* grow table */
@@ -624,7 +624,7 @@ static int hashkeyisempty (Table *t, lua_Unsigned key) {
 
 
 static lu_byte finishnodeget (const TValue *val, TValue *res) {
-  if (!ttisnil(val)) {
+  if (!isempty(val)) {
     setobj(((lua_State*)NULL), res, val);
   }
   return ttypetag(val);
@@ -684,28 +684,47 @@ lu_byte luaH_getstr (Table *t, TString *key, TValue *res) {
 /*
 ** main search function
 */
-lu_byte luaH_get (Table *t, const TValue *key, TValue *res) {
+static const TValue *getslot (Table *t, const TValue *key) {
   const TValue *slot;
   switch (ttypetag(key)) {
     case LUA_VSHRSTR:
       slot = luaH_Hgetshortstr(t, tsvalue(key));
       break;
     case LUA_VNUMINT:
-      return luaH_getint(t, ivalue(key), res);
+      return getintfromhash(t, ivalue(key));
     case LUA_VNIL:
       slot = &absentkey;
       break;
     case LUA_VNUMFLT: {
       lua_Integer k;
       if (luaV_flttointeger(fltvalue(key), &k, F2Ieq)) /* integral index? */
-        return luaH_getint(t, k, res);  /* use specialized version */
+        return getintfromhash(t, k);  /* use specialized version */
       /* else... */
     }  /* FALLTHROUGH */
     default:
       slot = getgeneric(t, key, 0);
       break;
   }
-  return finishnodeget(slot, res);
+  return slot;
+}
+
+
+lu_byte luaH_get (Table *t, const TValue *key, TValue *res) {
+  return finishnodeget(getslot(t, key), res);
+}
+
+
+int luaH_has (Table *t, const TValue *key) {
+  return !isempty(getslot(t, key));
+}
+
+
+int luaH_delete (Table *t, const TValue *key) {
+  const TValue *slot = getslot(t, key);
+  if (isempty(slot))
+    return 0;
+  setempty(cast(TValue *, slot));
+  return 1;
 }
 
 
@@ -722,7 +741,9 @@ static int retpsetcode (Table *t, const TValue *slot) {
 
 
 static int finishnodeset (Table *t, const TValue *slot, TValue *val) {
-  if (!ttisnil(slot)) {
+  if (!isempty(slot)) {
+    if (ttisstrictnil(slot))  /* might be a cached absent metamethod */
+      invalidateTMcache(t);
     setobj(((lua_State*)NULL), cast(TValue*, slot), val);
     return HOK;  /* success */
   }
@@ -763,13 +784,15 @@ static int psetint (Table *t, lua_Integer key, TValue *val) {
 
 int luaH_psetshortstr (Table *t, TString *key, TValue *val) {
   const TValue *slot = luaH_Hgetshortstr(t, key);
-  if (!ttisnil(slot)) {  /* key already has a value? (all too common) */
+  if (!isempty(slot)) {  /* key already has a value? (all too common) */
+    if (ttisstrictnil(slot))  /* might be a cached absent metamethod */
+      invalidateTMcache(t);
     setobj(((lua_State*)NULL), cast(TValue*, slot), val);  /* update it */
     return HOK;  /* done */
   }
   else if (checknoTM(t->metatable, TM_NEWINDEX)) {  /* no metamethod? */
-    if (ttisnil(val))  /* new value is nil? */
-      return HOK;  /* done (value is already nil/absent) */
+    if (isempty(val))  /* new value is empty? */
+      return HOK;  /* done (value is already empty/absent) */
     if (isabstkey(slot) &&  /* key is absent? */
        !(isblack(t) && iswhite(key))) {  /* and don't need barrier? */
       TValue tk;  /* key as a TValue */

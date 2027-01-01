@@ -119,7 +119,7 @@ if ( rawget(_G, "T") ) {
 
   local t = T.querytab(a)
 
-  for (k in a ) { a[k] = undef }
+  for (k in a ) { table.delete(a, k) }
   collectgarbage()   -- restore GC and collect dead fields in 'a'
   for ( i=[0,t-1 ]) {
     local k = querytab(a, i)

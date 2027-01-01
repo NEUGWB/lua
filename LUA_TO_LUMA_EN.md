@@ -83,6 +83,25 @@ argument and returned position. `table.create(n)` reserves hash capacity; it
 does not create a sequence of length `n`. The `table` library no longer
 provides sequence functions such as `insert` or `sort`, or `table.pack`.
 
+Tables can store `null`: `t[k] = null` no longer deletes a key. Use
+`table.has(t, k)` to distinguish a present `null` from an absent key, and
+`table.delete(t, k)` to remove one. Both bypass `__index` and `__newindex`;
+`delete` returns whether it removed a key. Iteration includes null-valued
+entries, and integer keys with null values count when finding the `#t`
+boundary.
+
+```luma
+local t = {x = null}
+assert(table.has(t, "x") and not table.has(t, "y"))
+assert(table.delete(t, "x") and not table.has(t, "x"))
+```
+
+For C hosts, `lua_rawhas(L, idx)` and `lua_rawdelete(L, idx)` consume a key
+from the stack and return whether it existed or was deleted. They accept
+tables only and do not invoke metamethods. Code that cleared a table (also
+`_G` or `package.loaded`) by assigning `null` should use `table.delete`.
+Array holes retain their existing meaning.
+
 ```luma
 local a = array.create(3)     -- length 3; all three slots are holes
 a[0] = "first"
