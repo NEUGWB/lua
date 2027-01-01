@@ -12,6 +12,7 @@
 
 #include <limits.h>
 #include <stddef.h>
+#include <string.h>
 
 #include "lua.h"
 
@@ -399,6 +400,7 @@ typedef struct SortState {
   int array;
   int comp;
   IdxT *order;
+  IdxT *buffer;
 } SortState;
 
 
@@ -439,20 +441,9 @@ static int array_sort_less (lua_State *L, const SortState *s,
 }
 
 
-/* Break ties by original index, using only one value comparison. */
-static int array_sort_before (lua_State *L, const SortState *s,
-                              IdxT a, IdxT b) {
-  if (a == b)
-    return 0;
-  if (a < b)
-    return !array_sort_less(L, s, b, a);
-  else
-    return array_sort_less(L, s, a, b);
-}
-
-
 /*
-** Sort a small interval of indices.
+** Sort a small interval of indices. Only move an index past strictly
+** greater elements, so equal elements keep their original order.
 */
 static void array_insertsort (lua_State *L, const SortState *s,
                               IdxT lo, IdxT up) {
@@ -460,7 +451,7 @@ static void array_insertsort (lua_State *L, const SortState *s,
   for (i = lo + 1; i < up; i++) {
     IdxT j = i;
     IdxT key = s->order[i];
-    while (j > lo && array_sort_before(L, s, key, s->order[j - 1])) {
+    while (j > lo && array_sort_less(L, s, key, s->order[j - 1])) {
       s->order[j] = s->order[j - 1];
       j--;
     }
@@ -469,91 +460,44 @@ static void array_insertsort (lua_State *L, const SortState *s,
 }
 
 
-/* Restore the heap property below 'root' in [lo, up). */
-static void array_sift (lua_State *L, const SortState *s,
-                        IdxT lo, IdxT root, IdxT up) {
-  IdxT value = s->order[lo + root];
-  while (root < up / 2) {
-    IdxT child = root * 2 + 1;
-    if (child + 1 < up &&
-        array_sort_before(L, s, s->order[lo + child],
-                              s->order[lo + child + 1]))
-      child++;
-    if (!array_sort_before(L, s, value, s->order[lo + child]))
-      break;
-    s->order[lo + root] = s->order[lo + child];
-    root = child;
+/*
+** Merge two ordered runs of indices. On equal values, take the left one.
+*/
+static void array_merge (lua_State *L, const SortState *s,
+                         IdxT lo, IdxT mid, IdxT up) {
+  IdxT i, j, k;
+  IdxT left = mid - lo;
+  memcpy(s->buffer, s->order + lo, left * sizeof(IdxT));
+  i = 0;
+  j = mid;
+  k = lo;
+  while (i < left && j < up) {
+    if (array_sort_less(L, s, s->order[j], s->buffer[i]))
+      s->order[k++] = s->order[j++];
+    else
+      s->order[k++] = s->buffer[i++];
   }
-  s->order[lo + root] = value;
+  while (i < left)
+    s->order[k++] = s->buffer[i++];
 }
 
 
-/* Fallback gives a worst-case O(n log n) bound. */
-static void array_heapsort (lua_State *L, const SortState *s,
-                            IdxT lo, IdxT up) {
-  IdxT n = up - lo;
-  IdxT i;
-  for (i = n / 2; i > 0; i--)
-    array_sift(L, s, lo, i - 1, n);
-  for (i = n - 1; i > 0; i--) {
-    IdxT value = s->order[lo];
-    s->order[lo] = s->order[lo + i];
-    s->order[lo + i] = value;
-    array_sift(L, s, lo, 0, i);
-  }
-}
-
-
-/* Return the median of three original indices. */
-static IdxT array_median (lua_State *L, const SortState *s,
-                          IdxT a, IdxT b, IdxT c) {
-  if (array_sort_before(L, s, a, b)) {
-    if (array_sort_before(L, s, b, c)) return b;
-    return array_sort_before(L, s, a, c) ? c : a;
-  }
-  else {
-    if (array_sort_before(L, s, a, c)) return a;
-    return array_sort_before(L, s, b, c) ? c : b;
-  }
-}
-
-
-/* Sort the smaller partition first to keep the C stack bounded. */
+/*
+** Split an interval until insertion sort is cheap, then merge its halves.
+*/
 static void array_auxsort (lua_State *L, const SortState *s,
-                           IdxT lo, IdxT up, int depth) {
-  while (up - lo > 16) {
-    IdxT i, j, pivot;
-    if (depth == 0) {
-      array_heapsort(L, s, lo, up);
-      return;
-    }
-    depth--;
-    pivot = array_median(L, s, s->order[lo],
-                         s->order[lo + (up - lo) / 2], s->order[up - 1]);
-    i = lo;
-    j = up - 1;
-    for (;;) {
-      while (array_sort_before(L, s, s->order[i], pivot)) i++;
-      while (array_sort_before(L, s, pivot, s->order[j])) j--;
-      if (i >= j) break;
-      {
-        IdxT value = s->order[i];
-        s->order[i] = s->order[j];
-        s->order[j] = value;
-      }
-      i++;
-      j--;
-    }
-    if (j + 1 - lo < up - (j + 1)) {
-      array_auxsort(L, s, lo, j + 1, depth);
-      lo = j + 1;
-    }
-    else {
-      array_auxsort(L, s, j + 1, up, depth);
-      up = j + 1;
-    }
+                           IdxT lo, IdxT up) {
+  IdxT mid;
+  if (up - lo <= 16) {
+    array_insertsort(L, s, lo, up);
+    return;
   }
-  array_insertsort(L, s, lo, up);
+  mid = lo + (up - lo) / 2;
+  array_auxsort(L, s, lo, mid);
+  array_auxsort(L, s, mid, up);
+  if (!array_sort_less(L, s, s->order[mid], s->order[mid - 1]))
+    return;
+  array_merge(L, s, lo, mid, up);
 }
 
 
@@ -631,19 +575,16 @@ LUALIB_API void luaL_arraysort (lua_State *L, int idx, int comp) {
         return;
       }
     }
-    count = cast_sizet(n);
+    count = cast_sizet(n) + cast_sizet(n / 2);
     if (count > MAX_SIZET / sizeof(IdxT))
       luaL_error(L, "array too big");
     /* Keep the array unchanged until sorting its indices succeeds. */
     s.order = cast(IdxT *, lua_newuserdatauv(L,
                          count * sizeof(IdxT), 0));
+    s.buffer = s.order + n;
     for (i = 0; i < (IdxT)n; i++)
       s.order[i] = i;
-    {
-      int depth = 0;
-      for (i = (IdxT)n; i > 1; i /= 2) depth += 2;
-      array_auxsort(L, &s, 0, (IdxT)n, depth);
-    }
+    array_auxsort(L, &s, 0, (IdxT)n);
     if (array_getn(L, s.array) != n)
       luaL_error(L, "array length changed during sorting");
     array_permute(L, &s, (IdxT)n);
