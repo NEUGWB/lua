@@ -68,6 +68,17 @@ to append instead of the former two-argument `array.insert(a, value)` form.
 without changing the array. Both raise an error on an empty array. Pushing or
 inserting `nil` still grows the length by one and creates a hole.
 
+`array.find(a, value)` and `array.findif(a, predicate)` return the first
+matching zero-based index, or `nil` if there is no match. `find` uses normal
+`==` comparison, including `__eq`; `findif` calls `predicate(value)`
+from left to right. Holes are included, so `a:find(nil)` can find a hole.
+`array.remove(a, pos)` still removes by index. `array.removeif(a, predicate)`
+removes only the first match and returns the removed value and its index; on
+no match it returns `nil, nil`. The index distinguishes a removed hole from
+no match. A predicate must not change the array length during the search.
+These operations are also available as `a:find(value)`, `a:findif(predicate)`,
+and `a:removeif(predicate)`.
+
 The array library also provides `remove`, `move`, `concat`, `pack`, `unpack`,
 and `sort` with the same argument order as the corresponding table functions,
 but positions are zero-based. `array.pack(...)` uses the array length to retain

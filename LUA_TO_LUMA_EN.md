@@ -74,7 +74,7 @@ Lua tables commonly serve as both maps and sequences. Luma separates them:
 | Map | `{name = "Ada"}` | `{name = "Ada"}`; tables have only a hash part. |
 | Sequence | `{10, 20, 30}` | `[10, 20, 30]`, whose type is `array`. |
 | Sequence indices | `1` through `#t` | `0` through `#a - 1`. |
-| Sequence operations | `table.insert/remove/sort/concat/unpack` | `array.insert/remove/sort/concat/unpack`, plus `push/pop/last/create/resize/move/pack`. |
+| Sequence operations | `table.insert/remove/sort/concat/unpack` | `array.insert/remove/sort/concat/unpack`, plus `push/pop/last/create/resize/move/pack/find/findif/removeif`. |
 | Preserve trailing nil arguments | `table.pack(...)` | `array.pack(...)` or `[...]` inside a vararg function. |
 
 `{10, 20, 30}` is **still a table** in Luma. Its list fields still start at
@@ -83,6 +83,12 @@ needs sequence semantics, switch to brackets and review every position
 argument and returned position. `table.create(n)` reserves hash capacity; it
 does not create a sequence of length `n`. The `table` library no longer
 provides sequence functions such as `insert` or `sort`, or `table.pack`.
+
+`array.find(a, value)` and `array.findif(a, predicate)` return the first
+matching zero-based index, or `nil` when absent. The predicate receives only
+the value, and holes participate in the search. Existing
+`array.remove(a, pos)` still removes by index; `array.removeif(a, predicate)`
+removes only the first match and returns its value and index, or `nil, nil`.
 
 Tables can store `nil`: `t[k] = nil` no longer deletes a key. Use
 `table.has(t, k)` to distinguish a present `nil` from an absent key, and

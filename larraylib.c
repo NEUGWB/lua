@@ -141,6 +141,74 @@ static int alast (lua_State *L) {
 }
 
 
+/* Return the first matching index, or -1 when there is no match. */
+static lua_Integer array_findindex (lua_State *L, lua_Integer n, int test) {
+  lua_Integer i;
+  for (i = 0; i < n; i++) {
+    int match;
+    if (test) {
+      lua_pushvalue(L, 2);  /* predicate */
+      lua_geti(L, 1, i);
+      lua_call(L, 1, 1);  /* predicate(value) */
+      match = lua_toboolean(L, -1);
+    }
+    else {
+      lua_geti(L, 1, i);
+      match = lua_compare(L, -1, 2, LUA_OPEQ);
+    }
+    lua_pop(L, 1);
+    if (array_getn(L, 1) != n)
+      luaL_error(L, "array length changed during search");
+    if (match)
+      return i;
+  }
+  return -1;
+}
+
+
+static int afind (lua_State *L) {
+  lua_Integer n = array_getn(L, 1);
+  lua_Integer i;
+  luaL_checkany(L, 2);
+  i = array_findindex(L, n, 0);
+  if (i < 0)
+    lua_pushnil(L);
+  else
+    lua_pushinteger(L, i);
+  return 1;
+}
+
+
+static int afindif (lua_State *L) {
+  lua_Integer n = array_getn(L, 1);
+  lua_Integer i;
+  luaL_checktype(L, 2, LUA_TFUNCTION);
+  i = array_findindex(L, n, 1);
+  if (i < 0)
+    lua_pushnil(L);
+  else
+    lua_pushinteger(L, i);
+  return 1;
+}
+
+
+static int aremoveif (lua_State *L) {
+  lua_Integer n = array_getn(L, 1);
+  lua_Integer i;
+  luaL_checktype(L, 2, LUA_TFUNCTION);
+  i = array_findindex(L, n, 1);
+  if (i < 0) {
+    lua_pushnil(L);
+    lua_pushnil(L);
+  }
+  else {
+    luaL_arrayremove(L, 1, i);
+    lua_pushinteger(L, i);
+  }
+  return 2;  /* removed value and index */
+}
+
+
 /*
 ** Copy elements (1[f], ..., 1[e]) into (tt[t], tt[t+1], ...).
 ** Copy backwards when the destination overlaps the source range.
@@ -603,6 +671,8 @@ static int asort (lua_State *L) {
 
 static const luaL_Reg arraylib[] = {
   {"concat", aconcat},
+  {"find", afind},
+  {"findif", afindif},
   {"insert", ainsert},
   {"last", alast},
   {"move", amove},
@@ -611,6 +681,7 @@ static const luaL_Reg arraylib[] = {
   {"pop", apop},
   {"push", apush},
   {"remove", aremove},
+  {"removeif", aremoveif},
   {"resize", array_resize},
   {"sort", asort},
   {"unpack", aunpack},

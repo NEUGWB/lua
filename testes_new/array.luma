@@ -139,6 +139,50 @@ assert(not pcall(array.push, tail, 1, 2))
 assert(not pcall(array.pop, tail, 1))
 assert(not pcall(array.last, tail, 1))
 
+local searched = ["a", nil, "b", "a"]
+assert(searched:find("a") == 0 and array.find(searched, "b") == 2)
+assert(searched:find(nil) == 1 and searched:find("missing") == nil)
+assert(([nil]):find(nil) == 0 and ([]):find(nil) == nil)
+local checked = []
+assert(searched:findif(fun (...) {
+  assert(select("#", ...) == 1)
+  local value = ...
+  checked:push(value)
+  return value == "a" and #checked > 1
+}) == 3)
+assert(tostring(checked) == '["a", nil, "b", "a"]')
+assert(searched:findif(fun (value) { return value == nil }) == 1)
+assert(searched:findif(fun () { return false }) == nil)
+local seen = 0
+local removed, at = searched:removeif(fun (...) {
+  assert(select("#", ...) == 1)
+  local value = ...
+  if (value == "a") { seen += 1; return seen == 2 }
+  return false
+})
+assert(removed == "a" and at == 3 and tostring(searched) == '["a", nil, "b"]')
+removed, at = searched:removeif(fun (value) { return value == nil })
+assert(removed == nil and at == 1 and tostring(searched) == '["a", "b"]')
+removed, at = searched:removeif(fun () { return false })
+assert(removed == nil and at == nil and #searched == 2)
+assert(select("#", searched:removeif(fun () { return false })) == 2)
+removed, at = ([]):removeif(fun () { return true })
+assert(removed == nil and at == nil)
+local eqmt = {__eq = fun (x, y) { return x.key == y.key }}
+local left = setmetatable({key = 3}, eqmt)
+local right = setmetatable({key = 3}, eqmt)
+assert(([left]):find(right) == 0)
+local changing = [1, 2]
+assert(not pcall(array.removeif, changing, fun () {
+  changing:push(3)
+  return true
+}))
+assert(#changing == 3 and changing[0] == 1)
+assert(not pcall(array.find, {}, 1))
+assert(not pcall(array.find, searched))
+assert(not pcall(array.findif, searched, true))
+assert(not pcall(array.removeif, searched, true))
+
 assert(tostring([]) == "[]")
 assert(tostring([1, "x", nil]) == '[1, "x", nil]')
 assert(tostring([[1], [nil]]) == '[[1], [nil]]')

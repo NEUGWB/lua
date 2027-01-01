@@ -69,7 +69,7 @@ Lua 常用 table 同时充当映射和序列；Luma 将两者分开：
 | 映射 | `{name = "Ada"}` | `{name = "Ada"}`，table 只有哈希部分。 |
 | 序列 | `{10, 20, 30}` | `[10, 20, 30]`，类型为 `array`。 |
 | 序列下标 | `1` 到 `#t` | `0` 到 `#a - 1`。 |
-| 序列操作 | `table.insert/remove/sort/concat/unpack` | `array.insert/remove/sort/concat/unpack`；另有 `push/pop/last/create/resize/move/pack`。 |
+| 序列操作 | `table.insert/remove/sort/concat/unpack` | `array.insert/remove/sort/concat/unpack`；另有 `push/pop/last/create/resize/move/pack/find/findif/removeif`。 |
 | 保留末尾 nil 参数 | `table.pack(...)` | `array.pack(...)`，或在变参函数中写 `[...]`。 |
 
 `{10, 20, 30}` 在 Luma 中**仍是 table**，其列表字段仍从键 `1` 开始；
@@ -77,6 +77,11 @@ Lua 常用 table 同时充当映射和序列；Luma 将两者分开：
 每一个位置参数和返回的位置。`table.create(n)` 只预留哈希容量，不会创建
 长度为 `n` 的序列；`table` 库不再提供 `insert`、`sort` 等序列函数。
 `table.pack` 也已移除。
+
+`array.find(a, value)` 和 `array.findif(a, predicate)` 返回首个匹配项的
+0 起点下标，找不到则返回 `nil`；条件函数只接收 `value`，空洞也会参与查找。
+已有的 `array.remove(a, pos)` 仍按下标删除；`array.removeif(a, predicate)`
+只删除首个匹配项，返回被删值和下标，找不到返回 `nil, nil`。
 
 table 允许保存 `nil`：`t[k] = nil` 不再删除键，`table.has(t, k)` 可区分
 “键存在且值为 nil”和“键不存在”。删除键请用 `table.delete(t, k)`；两个函数
