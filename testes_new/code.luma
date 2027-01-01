@@ -3,7 +3,7 @@
 
 global <const> *
 
-if ( T==null ) {
+if ( T==nil ) {
   (Message or print)('\n >>> testC not active: skipping opcode tests <<<\n')
   return
 }
@@ -25,7 +25,7 @@ local kx <const> = "x"
 local kTrue <const> = true
 local kFalse <const> = false
 
-local kNil <const> = null
+local kNil <const> = nil
 
 -- this code gave an error for the code checker
 do {
@@ -38,7 +38,7 @@ do {
 -- testing reuse in constant table
 local fun listlen (t) {
   local n = 0
-  while (t[n + 1] != null) { n += 1 }
+  while (t[n + 1] != nil) { n += 1 }
   return n
 }
 
@@ -147,22 +147,22 @@ check(fun (x) {   -- function creates upvalues
 
 -- sequence of LOADNILs
 check(fun () {
-  local kNil <const> = null
+  local kNil <const> = nil
   local a,b,c
   local d; local e;
   local f,g,h;
-  d = null; d=null; b=null; a=kNil; c=null;
+  d = nil; d=nil; b=nil; a=kNil; c=nil;
 }, 'LOADNIL', 'RETURN0')
 
 check(fun () {
   local a,b,c,d = 1,1,1,1
-  d=null;c=null;b=null;a=null
+  d=nil;c=nil;b=nil;a=nil
 }, 'LOADI', 'LOADI', 'LOADI', 'LOADI', 'LOADNIL', 'RETURN0')
 
 do {
   local a,b,c,d = 1,1,1,1
-  d=null;c=null;b=null;a=null
-  assert(a == null and b == null and c == null and d == null)
+  d=nil;c=nil;b=nil;a=nil
+  assert(a == nil and b == nil and c == nil and d == nil)
 }
 
 
@@ -186,7 +186,7 @@ check(fun (a,b,c,d) { return a..b..c..d },
   'MOVE', 'MOVE', 'MOVE', 'MOVE', 'CONCAT', 'RETURN1')
 
 -- not
-check(fun () { return not not null }, 'LOADFALSE', 'RETURN1')
+check(fun () { return not not nil }, 'LOADFALSE', 'RETURN1')
 check(fun () { return not not kFalse }, 'LOADFALSE', 'RETURN1')
 check(fun () { return not not true }, 'LOADTRUE', 'RETURN1')
 check(fun () { return not not k3 }, 'LOADTRUE', 'RETURN1')
@@ -246,10 +246,10 @@ checkR(fun (a) { if ( a == 1 ) { return 2 } }, 1, 2,
 checkR(fun (a) { if ( -4.0 == a ) { return 2 } }, -4, 2,
   'EQI', 'JMP', 'LOADI', 'RETURN1')
 
-checkR(fun (a) { if ( a == "hi" ) { return 2 } }, 10, null,
+checkR(fun (a) { if ( a == "hi" ) { return 2 } }, 10, nil,
   'EQK', 'JMP', 'LOADI', 'RETURN1')
 
-checkR(fun (a) { if ( a == 10000 ) { return 2 } }, 1, null,
+checkR(fun (a) { if ( a == 10000 ) { return 2 } }, 1, nil,
   'EQK', 'JMP', 'LOADI', 'RETURN1')   -- number too large
 
 checkR(fun (a) { if ( -10000 == a ) { return 2 } }, -10000, 2,
@@ -260,10 +260,10 @@ checkR(fun (a) { if ( -10000 == a ) { return 2 } }, -10000, 2,
 checkR(fun (a) { if ( -10 <= a ) { return 2 } }, -10, 2,
   'GEI', 'JMP', 'LOADI', 'RETURN1')
 
-checkR(fun (a) { if ( 128.0 > a ) { return 2 } }, 129, null,
+checkR(fun (a) { if ( 128.0 > a ) { return 2 } }, 129, nil,
   'LTI', 'JMP', 'LOADI', 'RETURN1')
 
-checkR(fun (a) { if ( -127.0 < a ) { return 2 } }, -127, null,
+checkR(fun (a) { if ( -127.0 < a ) { return 2 } }, -127, nil,
   'GTI', 'JMP', 'LOADI', 'RETURN1')
 
 checkR(fun (a) { if ( 10 < a ) { return 2 } }, 11, 2,
@@ -275,10 +275,10 @@ checkR(fun (a) { if ( 129 < a ) { return 2 } }, 130, 2,
 checkR(fun (a) { if ( a >= 23.0 ) { return 2 } }, 25, 2,
   'GEI', 'JMP', 'LOADI', 'RETURN1')
 
-checkR(fun (a) { if ( a >= 23.1 ) { return 2 } }, 0, null,
+checkR(fun (a) { if ( a >= 23.1 ) { return 2 } }, 0, nil,
   'LOADK', 'LE', 'JMP', 'LOADI', 'RETURN1')
 
-checkR(fun (a) { if ( a > 2300.0 ) { return 2 } }, 0, null,
+checkR(fun (a) { if ( a > 2300.0 ) { return 2 } }, 0, nil,
   'LOADF', 'LT', 'JMP', 'LOADI', 'RETURN1')
 
 
@@ -386,7 +386,7 @@ check(fun () { for ( i =[ 0xfffffff, 10.0, 1 ]) { } },
 'LOADK', 'LOADF', 'LOADI', 'FORPREP', 'FORLOOP', 'RETURN0')
 
 -- bug in constant folding for 5.1
-check(fun () { return -null }, 'LOADNIL', 'UNM', 'RETURN1')
+check(fun () { return -nil }, 'LOADNIL', 'UNM', 'RETURN1')
 
 
 check(fun () {
@@ -437,17 +437,17 @@ check(fun (a, b) {
 check(fun () {
         do {
           goto exit   -- don't need to close
-          local x <close> = null
+          local x <close> = nil
           goto exit   -- must close
         }
         ::exit::
       }, 'JMP', 'CLOSE', 'LOADNIL', 'TBC',
            'CLOSE', 'JMP', 'CLOSE', 'RETURN')
 
-checkequal(fun () { return 6 or true or null },
+checkequal(fun () { return 6 or true or nil },
            fun () { return k6 or kTrue or kNil })
 
-checkequal(fun () { return 6 and true or null },
+checkequal(fun () { return 6 and true or nil },
            fun () { return k6 and kTrue or kNil })
 
 
@@ -465,8 +465,8 @@ do {   -- string constants
   assert(f3() == k0)
   checkK(f3, k0)
   -- string is not needed by other functions
-  assert(T.listk(f1)[1] == null)
-  assert(T.listk(f2)[1] == null)
+  assert(T.listk(f1)[1] == nil)
+  assert(T.listk(f2)[1] == nil)
 }
 
 

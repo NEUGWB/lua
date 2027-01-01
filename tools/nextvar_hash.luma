@@ -12,18 +12,18 @@ local fun checkhash (t, minimum) {
   assert(na == 0)
   assert(nh == 0 or nh & (nh - 1) == 0)
   assert(nh >= countentries(t))
-  if (minimum != null) { assert(nh >= minimum) }
+  if (minimum != nil) { assert(nh >= minimum) }
 }
 
 local a = {}
 for (i =[ 1, 100]) { a[i .. "+"] = true }
-for (i =[ 1, 100]) { a[i .. "+"] = null }
+for (i =[ 1, 100]) { table.delete(a, i .. "+") }
 for (i =[ 1, 100]) {
   a[i] = i
   assert(#a == i)
 }
 checkhash(a, 100)
-for (i =[ 5, 95]) { a[i] = null }
+for (i =[ 5, 95]) { table.delete(a, i) }
 assert(countentries(a) == 9)
 checkhash(a)
 a[129] = 1
@@ -78,7 +78,7 @@ do {
   for (i =[ 1, 1e5]) {
     local key = i .. "."
     t[key] = true
-    t[key] = null
+    table.delete(t, key)
   }
   assert(countentries(t) == 2**11 - 1)
   checkhash(t)

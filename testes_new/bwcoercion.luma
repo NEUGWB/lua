@@ -37,7 +37,7 @@ local fun checkargs (x, y, mtname) {
   if ( xi and yi ) {
     return xi, yi
   } else {
-    return trymt(x, y, mtname), null
+    return trymt(x, y, mtname), nil
   }
 }
 

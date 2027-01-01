@@ -157,9 +157,9 @@ assert(string.match("alo ", "(%w*)$") == "")
 assert(not string.match("alo ", "(%w+)$"))
 assert(string.find("(álo)", "%(á") == 0)
 local a, b, c, d, e = string.match("âlo alo", PU"^(((.).). (%w*))$")
-assert(a == 'âlo alo' and b == 'âl' and c == 'â' and d == 'alo' and e == null)
+assert(a == 'âlo alo' and b == 'âl' and c == 'â' and d == 'alo' and e == nil)
 a, b, c, d  = string.match('0123456789', '(.+(.?)())')
-assert(a == '0123456789' and b == '' and c == 10 and d == null)
+assert(a == '0123456789' and b == '' and c == 10 and d == nil)
 print('+')
 
 assert(string.gsub('ülo ülo', 'ü', 'x') == 'xlo xlo')
@@ -203,7 +203,7 @@ do {
   local fun setglobal (n,v) { rawset(_G, n, v) }
   string.gsub("a=roberto,roberto=a", "(%w+)=(%w%w*)", setglobal)
   assert(_G.a=="roberto" and _G.roberto=="a")
-  _G.a = null; _G.roberto = null
+  _G.a = nil; _G.roberto = nil
 }
 
 fun f(a,b) { return string.gsub(a,'.',b) }
@@ -218,7 +218,7 @@ assert(string.gsub("alo $a='x'$ novamente $return a$",
 local x = string.gsub("$x=string.gsub('alo', '.', string.upper)$ assim vai para $return x$",
          "$([^$]*)%$", dostring)
 assert(x == ' assim vai para ALO')
-_G.a, _G.x = null
+_G.a, _G.x = nil
 
 local t = {}
 local s = 'a alo jose  joao'
@@ -431,7 +431,7 @@ do {   -- test reuse of original string in gsub
   r = string.gsub(s, ".", fun (x) {
                             assert(x == "a")
                             count = count + 1
-                            return null    -- no substitution
+                            return nil    -- no substitution
                           })
   r = string.gsub(r, ".", {b = 'x'})   -- "a" is not a key; no subst.
   assert(count == 100)

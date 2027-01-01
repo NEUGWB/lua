@@ -4,13 +4,13 @@ Luma stores every table key in the hash part. It also adds a separate
 `array` value type with contiguous, dynamically sized storage.
 
 ```luma
-local values = [1, null, 3] -- array of length 3 with a hole at index 1
+local values = [1, nil, 3] -- array of length 3 with a hole at index 1
 local fun capture(...) { return [...] }
-local args = capture(1, null, 3, null) -- length 4, trailing hole retained
+local args = capture(1, nil, 3, nil) -- length 4, trailing hole retained
 
 local a = array.create(2)    -- length 2, both positions are holes
 a[0] = "first"
-array.resize(a, 4)          -- explicitly grows; a[2] is null
+array.resize(a, 4)          -- explicitly grows; a[2] is nil
 a[3] = "fourth"
 print(type(a), #a, a[3])    -- array  4  fourth
 array.resize(a, 1)          -- truncates to length 1
@@ -28,23 +28,23 @@ Array indices start at 0, so a length-`n` array has indices `0` through
 `n - 1`. Integer reads and writes outside this range raise an error, even if
 the array has enough allocated capacity. Writes require an integer, including
 a floating point value exactly equal to an integer. An array can contain
-holes (`null`) at any position within its
-length; `array.create(n)` creates `n` holes. Assigning `null` does not shorten
+holes (`nil`) at any position within its
+length; `array.create(n)` creates `n` holes. Assigning `nil` does not shorten
 the array; use `array.resize(a, n)` to change its length explicitly. Direct
 iteration visits every index, including holes: `for (index, value in a)`
 yields the zero-based index and its value. Empty positions have
-`value == null`. A single variable receives the index.
+`value == nil`. A single variable receives the index.
 
-Array literals use brackets: `[]`, `[1, 2, 3]`, and `[1, null, 3]`.
+Array literals use brackets: `[]`, `[1, 2, 3]`, and `[1, nil, 3]`.
 The final expression may return multiple values, so `[...]` captures all
-varargs of a vararg function, including trailing `null` values. Braces still
+varargs of a vararg function, including trailing `nil` values. Braces still
 create tables. Nested arrays can use adjacent brackets: `[[1]]` is an array
 containing an array. Long strings use triple single or double quotes.
 
 Arrays support lexicographic ordering with `<`, `<=`, `>`, and `>=` through
 their type's `__cmp` metamethod. Elements are compared from index 0; the
 first difference decides the result, and an equal prefix makes the shorter
-array smaller. A hole (`null`) sorts before any non-hole value. Element order
+array smaller. A hole (`nil`) sorts before any non-hole value. Element order
 uses the normal comparison rules, including an element's `__cmp`; elements
 without an order raise an error. Array `==` remains identity comparison.
 
@@ -66,13 +66,13 @@ arguments; `pos` may be any integer in `[0, #a]`. Use `array.push(a, value)`
 to append instead of the former two-argument `array.insert(a, value)` form.
 `array.pop(a)` removes and returns the last slot; `array.last(a)` reads it
 without changing the array. Both raise an error on an empty array. Pushing or
-inserting `null` still grows the length by one and creates a hole.
+inserting `nil` still grows the length by one and creates a hole.
 
 The array library also provides `remove`, `move`, `concat`, `pack`, `unpack`,
 and `sort` with the same argument order as the corresponding table functions,
 but positions are zero-based. `array.pack(...)` uses the array length to retain
-trailing `null` values. `array.remove` changes the length even when the removed
-element is `null`. These functions require arrays. The `table` library now
+trailing `nil` values. `array.remove` changes the length even when the removed
+element is `nil`. These functions require arrays. The `table` library now
 exposes only `table.create`.
 
 `array.sort` is stable: elements that compare equal retain their original
@@ -87,9 +87,9 @@ As with string methods, an array type metatable has `__index = array`, so
 `a:sort()`, `a:insert(pos, value)`, `a:push(value)`, and the other array
 operations can be called as methods. `array.create` and `array.pack` remain
 constructors and are best called on the library. In-range holes read as
-`null`; out-of-range integer reads raise an error. Method lookup does not
+`nil`; out-of-range integer reads raise an error. Method lookup does not
 create array fields.
-`tostring(a)` shows a bracketed representation such as `[1, "x", null]`.
+`tostring(a)` shows a bracketed representation such as `[1, "x", nil]`.
 Nested arrays are formatted recursively; a cycle appears as `<cycle>` and
 nesting beyond 32 levels as `<depth limit>`. Other element types use their
 normal `tostring` behavior, so this representation is for display, not
@@ -110,7 +110,7 @@ Integer `lua_geti`, `lua_seti`, `lua_rawgeti`, and `lua_rawseti` accept arrays;
 #include "lauxlib.h"
 
 static int make_sample (lua_State *L) {
-  lua_createarray(L, 3);     /* pushes [null, null, null] */
+  lua_createarray(L, 3);     /* pushes [nil, nil, nil] */
   lua_pushinteger(L, 42);
   lua_seti(L, -2, 0);        /* pops 42; slot 0 is now 42 */
   lua_pushstring(L, "last");
@@ -120,7 +120,7 @@ static int make_sample (lua_State *L) {
 
 static int first_item (lua_State *L) {
   luaL_checktype(L, 1, LUA_TARRAY);
-  lua_geti(L, 1, 0);        /* pushes slot 0, including null if it is a hole */
+  lua_geti(L, 1, 0);        /* pushes slot 0, including nil if it is a hole */
   return 1;
 }
 
@@ -149,7 +149,7 @@ pop the value and reject out-of-range indices.
 `lua_next` visits every array index in order, including holes with nil values.
 As in the rest of the C API, the array's **stack index** is separate from its
 zero-based **element index**: a C function's first argument is stack index 1.
-The source keyword `null` is still represented by `LUA_TNIL` and
+The source keyword `nil` is still represented by `LUA_TNIL` and
 `lua_pushnil` in C.
 
 `luaL_arrayinsert(L, idx, pos)` consumes the value on top of the stack and

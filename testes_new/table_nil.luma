@@ -1,15 +1,15 @@
--- Stored null and deleted keys have different table semantics.
+-- Stored nil and deleted keys have different table semantics.
 
-local t = {plain = null, [1] = null, [2] = 2}
+local t = {plain = nil, [1] = nil, [2] = 2}
 assert(table.has(t, "plain") and table.has(t, 1.0))
-assert(not table.has(t, "missing") and not table.has(t, null))
-assert(t.plain == null and rawget(t, "plain") == null)
+assert(not table.has(t, "missing") and not table.has(t, nil))
+assert(t.plain == nil and rawget(t, "plain") == nil)
 assert(#t == 2)
 
 local seen = {}
 for (k, v in t) {
   seen[k] = true
-  if (k != 2) { assert(v == null) }
+  if (k != 2) { assert(v == nil) }
 }
 assert(seen.plain and seen[1] and seen[2])
 
@@ -17,7 +17,7 @@ assert(table.delete(t, "plain"))
 assert(not table.delete(t, "plain") and not table.has(t, "plain"))
 assert(table.delete(t, 1.0) and not table.has(t, 1))
 assert(#t == 0)
-t[1] = null
+t[1] = nil
 assert(table.has(t, 1))
 
 local reads, writes = 0, 0
@@ -29,43 +29,43 @@ local m = setmetatable({}, {
   }
 })
 assert(m.x == 42 and reads == 1)
-m.x = null
+m.x = nil
 assert(writes == 1 and table.has(m, "x"))
-assert(m.x == null and reads == 1)
+assert(m.x == nil and reads == 1)
 m.x = 5
 assert(writes == 1 and m.x == 5)
 assert(table.delete(m, "x"))
 assert(m.x == 42 and reads == 2)
-m.x = null
+m.x = nil
 assert(writes == 2 and table.has(m, "x"))
 
-local mt = {__index = null}
+local mt = {__index = nil}
 local target = setmetatable({}, mt)
-assert(target.missing == null)
+assert(target.missing == nil)
 mt.__index = fun () { return 99 }
 assert(target.missing == 99)
 assert(table.delete(mt, "__index"))
-assert(target.missing == null)
+assert(target.missing == nil)
 
 local key = {}
-local strong = {[key] = null}
-key = null
+local strong = {[key] = nil}
+key = nil
 collectgarbage("collect")
 local kept, value = next(strong)
-assert(type(kept) == "table" and value == null)
+assert(type(kept) == "table" and value == nil)
 
 local weak = setmetatable({}, {__mode = "k"})
 do {
   local ephemeral = {}
-  weak[ephemeral] = null
+  weak[ephemeral] = nil
   assert(table.has(weak, ephemeral))
 }
 collectgarbage("collect")
-assert(next(weak) == null)
+assert(next(weak) == nil)
 
-local a = [null]
-assert(a[0] == null and a:resize(2) == a and a[1] == null)
+local a = [nil]
+assert(a[0] == nil and a:resize(2) == a and a[1] == nil)
 assert(a.sort == array.sort)
-assert(rawget(a, "missing") == null)
+assert(rawget(a, "missing") == nil)
 
-print("table null/delete/has OK")
+print("table nil/delete/has OK")

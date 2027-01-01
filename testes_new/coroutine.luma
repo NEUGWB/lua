@@ -29,8 +29,8 @@ local fun eqtab (t1, t2) {
   }
 }
 
-_G.x = null   -- declare x
-_G.f = null   -- declare f
+_G.x = nil   -- declare x
+_G.f = nil   -- declare f
 local fun foo (a, ...) {
   local x, y = coroutine.running()
   assert(x == f and y == false)
@@ -53,22 +53,22 @@ assert(string.find(tostring(f), "thread"))
 local s,a,b,c,d
 s,a,b,c,d = coroutine.resume(f, [1,2,3], [], [1], ['a', 'b', 'c'])
 assert(coroutine.isyieldable(f))
-assert(s and a == null and coroutine.status(f) == "suspended")
+assert(s and a == nil and coroutine.status(f) == "suspended")
 s,a,b,c,d = coroutine.resume(f)
 eqtab(_G.x, [])
-assert(s and a == 1 and b == null)
+assert(s and a == 1 and b == nil)
 assert(coroutine.isyieldable(f))
 s,a,b,c,d = coroutine.resume(f, 1, 2, 3)
 eqtab(_G.x, [1, 2, 3])
-assert(s and a == 'a' and b == 'b' and c == 'c' and d == null)
+assert(s and a == 'a' and b == 'b' and c == 'c' and d == nil)
 s,a,b,c,d = coroutine.resume(f, "xuxu")
 eqtab(_G.x, ["xuxu"])
-assert(s and a == 1 and b == 2 and c == 3 and d == null)
+assert(s and a == 1 and b == 2 and c == 3 and d == nil)
 assert(coroutine.status(f) == "dead")
 s, a = coroutine.resume(f, "xuxu")
 assert(not s and string.find(a, "dead") and coroutine.status(f) == "dead")
 
-_G.f = null
+_G.f = nil
 
 -- yields in tail calls
 local fun foo (i) { return coroutine.yield(i) }
@@ -81,7 +81,7 @@ local f = coroutine.wrap(fun () {
 for ( i=[1,10 ]) { _G.x = i; assert(f(i) == i) }
 _G.x = 'xuxu'; assert(f('xuxu') == 'a')
 
-_G.x = null
+_G.x = nil
 
 -- recursive
 local fun pf (n, i) {
@@ -108,7 +108,7 @@ local fun filter (p, g) {
   return coroutine.wrap(fun () {
     while ( 1 ) {
       local n = g()
-      if ( n == null ) { return }
+      if ( n == nil ) { return }
       if ( math.fmod(n, p) != 0 ) { coroutine.yield(n) }
     }
   })
@@ -118,13 +118,13 @@ local x = gen(80)
 local a = []
 while ( 1 ) {
   local n = x()
-  if ( n == null ) { break }
+  if ( n == nil ) { break }
   array.push(a, n)
   x = filter(n, x)
 }
 
 assert(#a == 22 and a[#a - 1] == 79)
-x, a = null
+x, a = nil
 
 
 do {   -- "bug" in 5.4.2
@@ -151,10 +151,10 @@ do {
   assert(coroutine.resume(co, "testing 'coroutine.close'"))
   assert(coroutine.status(co) == "dead")
   local st, msg = coroutine.close(co)
-  assert(st and msg == null)
+  assert(st and msg == nil)
   -- also ok to close it again
   st, msg = coroutine.close(co)
-  assert(st and msg == null)
+  assert(st and msg == nil)
 
   -- cannot close 'main'
   local st, msg = pcall(coroutine.close, main);
@@ -211,11 +211,11 @@ do {
   assert(not st and msg == 100)
   -- after closing, no more errors
   st, msg = coroutine.close(co)
-  assert(st and msg == null)
+  assert(st and msg == nil)
 
   co = coroutine.create(fun () {
     local x <close> = func2close(fun (self, err) {
-      assert(err == null); X = false
+      assert(err == nil); X = false
     })
     X = true
     coroutine.yield()
@@ -234,7 +234,7 @@ do {
       error(200)
     })
     local x <close> = func2close(fun (self, err) {
-      assert(err == null); error(111)
+      assert(err == nil); error(111)
     })
     coroutine.yield()
   })
@@ -245,7 +245,7 @@ do {
   assert(x == 200)
   -- after closing, no more errors
   st, msg = coroutine.close(co)
-  assert(st and msg == null)
+  assert(st and msg == nil)
 }
 
 do {
@@ -308,7 +308,7 @@ do { print("coroutines closing itself")
   global <const> coroutine, string, os
   global <const> assert, error, pcall, print
 
-  local X = null
+  local X = nil
 
   local fun new () {
     return coroutine.create(fun (what) {
@@ -334,7 +334,7 @@ do { print("coroutines closing itself")
   -- normal termination
   local co = new()
   local st, msg = coroutine.resume(co, "ret")
-  assert(st and msg == null and coroutine.status(co) == "dead")
+  assert(st and msg == nil and coroutine.status(co) == "dead")
   assert(X == "Ok")
 
   -- ends with error
@@ -344,7 +344,7 @@ do { print("coroutines closing itself")
 
   local co = new()
   local st, msg = coroutine.resume(co, "yield")
-  assert(st and msg == null and coroutine.status(co) == "suspended")
+  assert(st and msg == nil and coroutine.status(co) == "suspended")
 
 }
 
@@ -368,14 +368,14 @@ local f1 = coroutine.wrap(fun () {
              return xpcall(pcall, fun (...) { return ... },
                fun () {
                  local s = 0
-                 for ( i in f, null, 1 ) { pcall(fun () { s = s + i }) }
+                 for ( i in f, nil, 1 ) { pcall(fun () { s = s + i }) }
                  error({s})
                })
            })
 
 f1()
 for ( i =[ 1, 10 ]) { assert(f1(i) == i) }
-local r1, r2, v = f1(null)
+local r1, r2, v = f1(nil)
 assert(r1 and not r2 and v[1] ==  (10 + 1)*10/2)
 
 
@@ -449,7 +449,7 @@ assert(not a and b == foo and coroutine.status(x) == "dead")
 a,b = coroutine.resume(x)
 assert(not a and string.find(b, "dead") and coroutine.status(x) == "dead")
 
-goo = null
+goo = nil
 
 -- co-routines x for loop
 local fun all (a, n, k) {
@@ -484,7 +484,7 @@ C[1] = x;
 
 local f = x()
 assert(f() == 21 and x()() == 32 and x() == f)
-x = null
+x = nil
 collectgarbage()
 assert(C[1] == undef)
 assert(f() == 43 and f() == 53)
@@ -562,7 +562,7 @@ assert(coroutine.status(co1) == 'dead')
 -- infinite recursion of coroutines
 a = fun(a) { coroutine.wrap(a)(a) }
 assert(not pcall(a, a))
-a = null
+a = nil
 
 
 do {
@@ -596,7 +596,7 @@ assert(not coroutine.resume(x))
 assert(not coroutine.resume(x, 1, 1, 1, 1, 1, 1, 1))
 assert(_G.F() == 11)
 assert(_G.F() == 12)
-_G.F = null
+_G.F = nil
 
 
 if ( not T ) {
@@ -670,19 +670,19 @@ if ( not T ) {
   local co = coroutine.wrap(fun () {
     T.sethook("setglobal X; yield 0", "l", 0); foo(); return 10 })
 
-  _G.XX = null;
-  _G.X = null; co(); assert(_G.X == line)
-  _G.X = null; co(); assert(_G.X == line + 1)
-  _G.X = null; co(); assert(_G.X == line + 2 and _G.XX == null)
-  _G.X = null; co(); assert(_G.X == line + 3 and _G.XX == 20)
+  _G.XX = nil;
+  _G.X = nil; co(); assert(_G.X == line)
+  _G.X = nil; co(); assert(_G.X == line + 1)
+  _G.X = nil; co(); assert(_G.X == line + 2 and _G.XX == nil)
+  _G.X = nil; co(); assert(_G.X == line + 3 and _G.XX == 20)
   assert(co() == 10)
-  _G.X = null
+  _G.X = nil
 
   -- testing yields in count hook
   co = coroutine.wrap(fun () {
     T.sethook("yield 0", "", 1); foo(); return 10 })
 
-  _G.XX = null;
+  _G.XX = nil;
   local c = 0
   repeat { c = c + 1; local a = co() if ( a == 10) { break } }
   assert(_G.XX == 20 and c >= 5)
@@ -690,11 +690,11 @@ if ( not T ) {
   co = coroutine.wrap(fun () {
     T.sethook("yield 0", "", 2); foo(); return 10 })
 
-  _G.XX = null;
+  _G.XX = nil;
   local c = 0
   repeat { c = c + 1; local a = co() if ( a == 10) { break } }
   assert(_G.XX == 20 and c >= 5)
-  _G.X = null; _G.XX = null
+  _G.X = nil; _G.XX = nil
 
   do {
     -- testing debug library on a coroutine suspended inside a hook
@@ -714,7 +714,7 @@ if ( not T ) {
     assert(not debug.getinfo(c, 1))      -- no other level
     assert(coroutine.resume(c))          -- run next line
     local n,v = debug.getlocal(c, 0, 2)    -- check vararg table
-    assert(n == "(vararg table)" and v == null)
+    assert(n == "(vararg table)" and v == nil)
     local n,v = debug.getlocal(c, 0, 3)    -- check next local
     assert(n == "b" and v == 10)
     v = {coroutine.resume(c)}         -- finish coroutine
@@ -758,7 +758,7 @@ if ( not T ) {
 
   assert(X == 'a a a' and Y == 'OK')
 
-  X, Y = null
+  X, Y = nil
 
 
   -- resuming running coroutine
@@ -871,38 +871,38 @@ local fun val(x) {
 }
 
 local mt = {
-  __eq = fun(a,b) { coroutine.yield(null, "eq"); return val(a) == val(b) },
-  __cmp = fun(a,b) { coroutine.yield(null, "cmp"); return a - b },
-  __add = fun(a,b) { coroutine.yield(null, "add");
+  __eq = fun(a,b) { coroutine.yield(nil, "eq"); return val(a) == val(b) },
+  __cmp = fun(a,b) { coroutine.yield(nil, "cmp"); return a - b },
+  __add = fun(a,b) { coroutine.yield(nil, "add");
                         return val(a) + val(b) },
-  __sub = fun(a,b) { coroutine.yield(null, "sub"); return val(a) - val(b) },
-  __mul = fun(a,b) { coroutine.yield(null, "mul"); return val(a) * val(b) },
-  __div = fun(a,b) { coroutine.yield(null, "div"); return val(a) / val(b) },
-  __idiv = fun(a,b) { coroutine.yield(null, "idiv");
+  __sub = fun(a,b) { coroutine.yield(nil, "sub"); return val(a) - val(b) },
+  __mul = fun(a,b) { coroutine.yield(nil, "mul"); return val(a) * val(b) },
+  __div = fun(a,b) { coroutine.yield(nil, "div"); return val(a) / val(b) },
+  __idiv = fun(a,b) { coroutine.yield(nil, "idiv");
                          return val(a) // val(b) },
-  __pow = fun(a,b) { coroutine.yield(null, "pow"); return val(a) ** val(b) },
-  __mod = fun(a,b) { coroutine.yield(null, "mod"); return val(a) % val(b) },
-  __unm = fun(a,b) { coroutine.yield(null, "unm"); return -val(a) },
-  __bnot = fun(a,b) { coroutine.yield(null, "bnot"); return ~val(a) },
-  __shl = fun(a,b) { coroutine.yield(null, "shl");
+  __pow = fun(a,b) { coroutine.yield(nil, "pow"); return val(a) ** val(b) },
+  __mod = fun(a,b) { coroutine.yield(nil, "mod"); return val(a) % val(b) },
+  __unm = fun(a,b) { coroutine.yield(nil, "unm"); return -val(a) },
+  __bnot = fun(a,b) { coroutine.yield(nil, "bnot"); return ~val(a) },
+  __shl = fun(a,b) { coroutine.yield(nil, "shl");
                         return val(a) << val(b) },
-  __shr = fun(a,b) { coroutine.yield(null, "shr");
+  __shr = fun(a,b) { coroutine.yield(nil, "shr");
                         return val(a) >> val(b) },
   __band = fun(a,b) {
-             coroutine.yield(null, "band")
+             coroutine.yield(nil, "band")
              return val(a) & val(b)
            },
-  __bor = fun(a,b) { coroutine.yield(null, "bor");
+  __bor = fun(a,b) { coroutine.yield(nil, "bor");
                         return val(a) | val(b) },
-  __bxor = fun(a,b) { coroutine.yield(null, "bxor");
+  __bxor = fun(a,b) { coroutine.yield(nil, "bxor");
                          return val(a) ^ val(b) },
 
   __concat = fun(a,b) {
-               coroutine.yield(null, "concat");
+               coroutine.yield(nil, "concat");
                return val(a) .. val(b)
              },
-  __index = fun (t,k) { coroutine.yield(null, "idx"); return t.k[k] },
-  __newindex = fun (t,k,v) { coroutine.yield(null, "nidx"); t.k[k] = v },
+  __index = fun (t,k) { coroutine.yield(nil, "idx"); return t.k[k] },
+  __newindex = fun (t,k,v) { coroutine.yield(nil, "nidx"); t.k[k] = v },
 }
 
 
@@ -1044,7 +1044,7 @@ print"+"
 print"testing yields inside 'for' iterators"
 
 local f = fun (s, i) {
-      if ( i%2 == 0 ) { coroutine.yield(null, "for") }
+      if ( i%2 == 0 ) { coroutine.yield(nil, "for") }
       if ( i < s ) { return i + 1 }
     }
 
@@ -1057,7 +1057,7 @@ assert(run(fun () {
 
 
 -- tests for coroutine API
-if ( T==null ) {
+if ( T==nil ) {
   (Message or print)('\n >>> testC not active: skipping coroutine API tests <<<\n')
   print "OK"; return
 }
@@ -1190,7 +1190,7 @@ fun () {     -- selection function
 }
 )
 
-co = coroutine.wrap(fun () { return f(null) })
+co = coroutine.wrap(fun () { return f(nil) })
 assert(co() == "hello")   -- argument to 'yield'
 a = {co()}
 -- three '34's (one from each pending C call)
@@ -1253,8 +1253,8 @@ assert(x == "YIELD" and y == 4)
 
 assert(not pcall(co))   -- coroutine should be dead
 
-_G.ctx = null
-_G.status = null
+_G.ctx = nil
+_G.status = nil
 
 
 -- bug in nCcalls

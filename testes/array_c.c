@@ -87,7 +87,7 @@ int main (void) {
   expect_error(L, move_past_end, 1);
   assert(lua_rawlen(L, 1) == 3);
   lua_pushinteger(L, 2);
-  luaL_arrayinsert(L, -2, 1);  /* [3, 2, null, 1] */
+  luaL_arrayinsert(L, -2, 1);  /* [3, 2, nil, 1] */
   assert(lua_gettop(L) == 1 && lua_rawlen(L, 1) == 4);
   lua_geti(L, 1, 2);
   assert(lua_isnil(L, -1));

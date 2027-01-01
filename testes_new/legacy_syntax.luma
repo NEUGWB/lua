@@ -2,8 +2,8 @@
 -- must compile and produce the expected result.
 local fun check(old, modern, expected) {
   local legacy, err = load(old)
-  assert(legacy == null and err != null, old)
-  local current = assert(load(modern))
+  assert(legacy == nil and err != nil, old)
+  local current = assert(load("global *; " .. modern))
   assert(current() == expected, modern)
 }
 
@@ -41,10 +41,10 @@ return a
 return a
 """, 1)
 
--- These old spellings still parse, but their meaning changed.
-assert(assert(load("return nil"))() == null)  -- 'nil' is an ordinary name
-assert(assert(load("return null"))() == null)
-assert(assert(load("local nil = 7; return nil"))() == 7)
+-- nil is a keyword again; null is an ordinary name.
+assert(assert(load("return nil"))() == nil)
+assert(assert(load("local null = 7; return null"))() == 7)
+assert(load("local nil = 7; return nil") == nil)
 assert(assert(load("return 5 ^ 3"))() == 6)
 assert(assert(load("return 2 ** 3"))() == 8)
 

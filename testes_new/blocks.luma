@@ -1,5 +1,5 @@
 local fun invalid (source) {
-  assert(load(source) == null, source)
+  assert(load(source) == nil, source)
 }
 
 invalid("if true { }")

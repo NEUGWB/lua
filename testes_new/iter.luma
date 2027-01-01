@@ -1,5 +1,5 @@
 -- Direct iteration and the __iter protocol.
-assert(pairs == null and ipairs == null)
+assert(pairs == nil and ipairs == nil)
 
 local a = array.create(4)
 a[0] = "first"
@@ -51,9 +51,9 @@ setmetatable(custom, {__iter = fun (self) {
   local i = 0
   return fun () {
     i += 1
-    if (i > 2) { return null }
+    if (i > 2) { return nil }
     return i * 10, i, "extra"
-  }, null, null, close
+  }, nil, nil, close
 }})
 count = 0
 for (value, index, extra in custom) {
@@ -77,7 +77,7 @@ total = 0
 for (value in one) { total += value }
 assert(total == 6)
 
-assert(range == null)
+assert(range == nil)
 total = 0
 for (value = 0, 4) { total += value }
 assert(total == 6)
@@ -90,8 +90,8 @@ local roundtrip = assert(load(string.dump(fun () {
 assert(roundtrip() == 6)
 
 local stopped = setmetatable({}, {__iter = fun () {
-  return fun () { return null, "second result" }
+  return fun () { return nil, "second result" }
 }})
-for (key, value in stopped) { error("null first result must stop iteration") }
+for (key, value in stopped) { error("nil first result must stop iteration") }
 
 print("iteration OK")

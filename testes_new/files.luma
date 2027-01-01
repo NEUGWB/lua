@@ -127,7 +127,7 @@ io.close()
 
 do {
   -- closing file by scope
-  local F = null
+  local F = nil
   do {
     local f <close> = assert(io.open(tempname, "w"))
     F = f
@@ -177,13 +177,13 @@ three
   local f <close> = assert(io.open(tempname, "r"))
   l1, l2, n1, n2, dummy = f:read("l", "L", "n", "n")
   assert(l1 == "a line" and l2 == "another line\n" and
-         n1 == 1234 and n2 == 3.45 and dummy == null)
+         n1 == 1234 and n2 == 3.45 and dummy == nil)
   assert(f:close())
   local f <close> = assert(io.open(tempname, "r"))
   l1, l2, n1, n2, c, l3, l4, dummy = f:read(7, "l", "n", "n", 1, "l", "l")
   assert(l1 == "a line\n" and l2 == "another line" and c == '\n' and
          n1 == 1234 and n2 == 3.45 and l3 == "one" and l4 == "two"
-         and dummy == null)
+         and dummy == nil)
   assert(f:close())
   local f <close> = assert(io.open(tempname, "r"))
   -- second item failing
@@ -279,7 +279,7 @@ io.input(tempname)
 f = io.open(othertempname):lines()
 n = 0
 for ( l in io.lines() ) { assert(l == f()); n = n + 1 }
-f = null; collectgarbage()
+f = nil; collectgarbage()
 assert(n == 6)
 assert(os.remove(othertempname))
 
@@ -408,7 +408,7 @@ f:close()
 
 io.input(tempname)
 s = ""
-for ( l in io.lines(null, "L") ) { s = s .. l }
+for ( l in io.lines(nil, "L") ) { s = s .. l }
 assert(s == "\n\nline\nother")
 io.input():close()
 
@@ -422,7 +422,7 @@ assert(s == "lineother")
 
 io.output(tempname); io.write"global a; a = 10 + 34\na = 2*a\na = -a\n":close()
 local t = {}
-assert(load(io.lines(tempname, "L"), null, null, t))()
+assert(load(io.lines(tempname, "L"), nil, nil, t))()
 assert(t.a == -((10 + 34) * 2))
 
 
@@ -449,7 +449,7 @@ do {   -- testing closing file in line iteration
   }
   assert(io.type(f) == "closed file")
 
-  f = null
+  f = nil
   local fun foo (name) {
     for ( l in io.lines(name) ) {
       f = gettoclose(1)
@@ -464,7 +464,7 @@ do {   -- testing closing file in line iteration
 
 
 if ( not _port ) { print("testing flush")
-  local f = io.output("/dev/null")
+  local f = io.output("/dev/nil")
   assert(f:write("abcd"))   -- write to buffer
   assert(f:flush())         -- write to device
   assert(f:write("abcd"))   -- write to buffer
@@ -529,7 +529,7 @@ load((io.lines(tempname, 1)))()
 assert(_G.X == 4)
 load((io.lines(tempname, 3)))()
 assert(_G.X == 8)
-_G.X = null
+_G.X = nil
 
 print('+')
 
@@ -539,7 +539,7 @@ assert(io.write(string.format("global X2; X2 = %q\n-- comment without ending EOS
 io.close()
 assert(loadfile(tempname))()
 assert(x1 == _G.X2)
-_G.X2 = null
+_G.X2 = nil
 print('+')
 assert(os.remove(tempname))
 assert(not os.remove(tempname))
@@ -556,16 +556,16 @@ local fun testloadfile (s, expres) {
 }
 
 -- loading empty file
-testloadfile(null, null)
+testloadfile(nil, nil)
 
 -- loading file with initial comment without end of line
-testloadfile("# a non-ending comment", null)
+testloadfile("# a non-ending comment", nil)
 
 
 -- checking Unicode BOM in files
 testloadfile("\xEF\xBB\xBF# some comment\nreturn 234", 234)
 testloadfile("\xEF\xBB\xBFreturn 239", 239)
-testloadfile("\xEF\xBB\xBF", null)   -- empty file with a BOM
+testloadfile("\xEF\xBB\xBF", nil)   -- empty file with a BOM
 
 
 -- checking line numbers in files with initial comments
@@ -597,7 +597,7 @@ assert(io.write("#this is a comment for a binary file\0\n",
                 string.dump(fun () { return 20, '\0\0\0' })))
 io.close()
 a, b, c = assert(loadfile(tempname))()
-assert(a == 20 and b == "\0\0\0" and c == null)
+assert(a == 20 and b == "\0\0\0" and c == nil)
 assert(os.remove(tempname))
 
 
@@ -615,8 +615,8 @@ do {
   local b, c, d = f(1)
   assert(t.a == 15 and b == 12 and c == t.c and d == print)
   assert(f() == t)
-  f = assert(loadfile(tempname, 't', null))
-  assert(f() == null)
+  f = assert(loadfile(tempname, 't', nil))
+  assert(f() == nil)
   f = assert(loadfile(tempname))
   assert(f() == _G)
   assert(os.remove(tempname))
@@ -764,7 +764,7 @@ if ( not _soft ) {
   assert(not io.read())
   io.close(io.input())
   assert(os.remove(tempname))
-  x = null; y = null
+  x = nil; y = nil
 }
 
 if ( not _port ) {
@@ -793,7 +793,7 @@ if ( not _port ) {
 
   local tests = {
     -- command,   what,  code
-    {"ls > /dev/null", "ok"},
+    {"ls > /dev/nil", "ok"},
     {"not-to-be-found-command", "exit"},
     {"exit 3", "exit", 3},
     {"exit 129", "exit", 129},
@@ -814,7 +814,7 @@ if ( not _port ) {
     } else {
       assert(not x and y == v[2])   -- correct status and 'what'
       -- correct code if known (but always different from 0)
-      assert((v[3] == null and z > 0) or v[3] == z)
+      assert((v[3] == nil and z > 0) or v[3] == z)
     }
   }
   print("(done)")
@@ -890,7 +890,7 @@ assert(os.date("\0\0") == "\0\0")
 assert(os.date("!\0\0") == "\0\0")
 local x = string.rep("a", 10000)
 assert(os.date(x) == x)
-x = null
+x = nil
 local t = os.time()
 global D = os.date("*t", t)
 assert(os.date(string.rep("%d", 1000), t) ==
@@ -903,7 +903,7 @@ local fun checkDateTable (t) {
   load(os.date("""assert(D.year==%Y and D.month==%m and D.day==%d and
     D.hour==%H and D.min==%M and D.sec==%S and
     D.wday==%w+1 and D.yday==%j)""", t))()
-  _G.D = null
+  _G.D = nil
 }
 
 
@@ -1013,12 +1013,12 @@ if ( not _port ) {
 do {
   local D = os.date("*t")
   local t = os.time(D)
-  if ( D.isdst == null ) {
+  if ( D.isdst == nil ) {
     print("no daylight saving information")
   } else {
     assert(type(D.isdst) == 'boolean')
   }
-  D.isdst = null
+  D.isdst = nil
   local t1 = os.time(D)
   assert(t == t1)   -- if isdst is absent uses correct default
 }

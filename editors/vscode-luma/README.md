@@ -1,7 +1,7 @@
 # Luma for VS Code
 
 This extension highlights `.luma` files using the language's current syntax:
-`fun`, `null`, array literals, arrow functions, compound assignments,
+`fun`, `nil`, array literals, arrow functions, compound assignments,
 triple-quoted strings, and both triple-quoted and bracketed long comments.
 It also configures comment toggling and bracket/quote pairing. It does not
 provide diagnostics, completion, or a language server.

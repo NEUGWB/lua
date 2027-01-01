@@ -1,6 +1,6 @@
-assert(null == null and type(null) == "nil")
-local holes = [null, 2]
-assert(holes[0] == null and #holes == 2)
+assert(nil == nil and type(nil) == "nil")
+local holes = [nil, 2]
+assert(holes[0] == nil and #holes == 2)
 assert(2 != 3 and not (2 != 2))
 assert((5 ^ 3) == 6)
 assert((2 ** 3) == 8)
@@ -10,8 +10,8 @@ assert((2 ** -2) == 0.25)
 assert((2 * 3 ** 2) == 18)
 assert((1 + 2 ^ 3) == 0)  -- bitwise xor has lower priority than addition
 assert((~1) == -2)  -- unary bitwise not remains available
-assert((0 && 7) == 7 and (null || 9) == 9)
-assert((!null) == true and (!0) == false and (!!false) == false)
+assert((0 && 7) == 7 and (nil || 9) == 9)
+assert((!nil) == true and (!0) == false and (!!false) == false)
 assert((false || 2 && 3) == 3)
 assert((true or false && false) == true)
 assert((false && error("unexpected call")) == false)
@@ -20,13 +20,14 @@ assert((1 != 2) && !(1 != 1))
 assert((6 & 3) == 2 and (4 | 1) == 5)
 
 local fun invalid (source) {
-  assert(load(source) == null, source)
+  assert(load(source) == nil, source)
 }
 
 invalid("return 1 ~= 2")
 invalid("return 2 ~ 3")
 invalid("return 1 ! 2")
 assert(not pcall(fun () { return 2 ^ 3.5 }))
-assert(assert(load("local nil = 7; return nil"))() == 7)
+invalid("local nil = 7")
+assert(assert(load("local null = 7; return null"))() == 7)
 
 print("syntax tests OK")

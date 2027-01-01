@@ -7,7 +7,7 @@ local fun checkerr (msg, f, ...) {
   assert(not stat and string.find(err, msg))
 }
 
-if ( T==null ) {
+if ( T==nil ) {
   (Message or print)
       ('\n >>> testC not active: skipping memory error tests <<<\n')
   return
@@ -38,7 +38,7 @@ do {  print("testing emergency collection when resizing weak table")
   T.totalmem(T.totalmem() + 8 * T.sizes().Node - 1)
   t[5] = true
   T.totalmem(0)
-  assert(rawget(t, 4) == null)
+  assert(rawget(t, 4) == nil)
   collectgarbage("restart")
   print("+")
 }
@@ -68,7 +68,7 @@ local fun testbytes (s, f) {
   collectgarbage()
   local M = T.totalmem()
   local oldM = M
-  local a,b = null
+  local a,b = nil
   while ( true ) {
     collectgarbage(); collectgarbage()
     deep(4)
@@ -93,7 +93,7 @@ local fun testbytes (s, f) {
 local fun testalloc (s, f) {
   collectgarbage()
   local M = 0
-  local a,b = null
+  local a,b = nil
   while ( true ) {
     collectgarbage(); collectgarbage()
     deep(4)
@@ -182,7 +182,7 @@ local fun expand (n, s) {
 G=0; collectgarbage()
 load(expand(20,"G=G+1"))()
 assert(G==20); collectgarbage()
-G = null
+G = nil
 
 testamem("running code on new thread", fun () {
   return T.doonnewstack("local x=1") == 0  -- try to create thread
@@ -213,7 +213,7 @@ return true
 """
 
 -- testing memory x dofile
-_G.AA = null
+_G.AA = nil
 local t =os.tmpname()
 local f = assert(io.open(t, "w"))
 f:write(testprog)
@@ -240,7 +240,7 @@ testamem("dump/undump", fun () {
   return a and a()
 })
 
-_G.AA = null
+_G.AA = nil
 
 local t = os.tmpname()
 testamem("file creation", fun () {
@@ -263,7 +263,7 @@ testamem("constructors", fun () {
 })
 
 local a = 1
-local close = null
+local close = nil
 testamem("closure creation", fun () {
   fun close (b) {
    return fun (x) { return b + x }
@@ -303,7 +303,7 @@ global io, T, setmetatable, collectgarbage, print
 testamem("finalizers", fun () {
   local X = false
   local obj = setmetatable({}, {__gc = fun () {  X = true }})
-  obj = null
+  obj = nil
   T.resetCI()   -- remove extra CallInfos
   T.reallocstack(18)   -- remove extra stack slots
   collectgarbage()
@@ -343,7 +343,7 @@ do {
   local t1 = setmetatable({}, a)
 
   -- when collected, it will erase __name from t1's metatable
-  local t = setmetatable({}, {__gc = fun () { a.__name = null }})
+  local t = setmetatable({}, {__gc = fun () { a.__name = nil }})
 
   local fun foo(a, b) { return a < b }
 
@@ -360,7 +360,7 @@ do {
   -- do not allocate anything after this point, until the point where
   -- Lua builds the error message.
 
-  t = null     -- allow it to be finalized
+  t = nil     -- allow it to be finalized
 
   -- This call will force a GC cycle on the next check, and then force
   -- an emergency collection when creating the error message, and that
@@ -388,7 +388,7 @@ do {
   -- getinfo creates one table (2 allocations: header + hash part;
   -- "__close" is anchored in this file) and then next check should run
   -- the GC---but it will not happen in getinfo because it stopped the GC!
-  t = null
+  t = nil
   T.allocfailhist("..g")
   local info = debug.getinfo(co, 1)
   assert(not X and info.what == "Lua")

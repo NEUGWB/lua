@@ -8,7 +8,7 @@ local debug = require"debug"
 -- avoid problems with 'strict' module (which may generate other error messages)
 local mt = getmetatable(_G) or {}
 local oldmm = mt.__index
-mt.__index = null
+mt.__index = nil
 
 local fun checkerr (msg, f, ...) {
   local st, err = pcall(f, ...)
@@ -168,7 +168,7 @@ checkmessage("a = {_ENV = {}}; print(a._ENV.x + 1)", "field 'x'")
 -- a similar bug, since 5.4.0
 checkmessage("print(('_ENV').x + 1)", "field 'x'")
 
-_G.aaa, _G.bbbb = null
+_G.aaa, _G.bbbb = nil
 
 -- calls
 checkmessage("local a; a(13)", "local 'a'")
@@ -188,7 +188,7 @@ checkmessage("aaa={}; do { local aaa=1 }; return aaa:bbbb(3)", "method 'bbbb'")
 checkmessage("aaa = #print", "length of a function value")
 checkmessage("aaa = #3", "length of a number value")
 
-_G.aaa = null
+_G.aaa = nil
 
 checkmessage("aaa.bbb:ddd(9)", "global 'aaa'")
 checkmessage("local aaa={bbb=1}; aaa.bbb:ddd(9)", "field 'bbb'")
@@ -204,7 +204,7 @@ checkmessage("local _ENV = {x={}}; a = a + 1", "global 'a'")
 
 checkmessage("BB=1; local aaa={}; x=aaa+BB", "local 'aaa'")
 checkmessage("aaa={}; x=3.3/aaa", "global 'aaa'")
-checkmessage("aaa=2; BB=null;x=aaa*BB", "global 'BB'")
+checkmessage("aaa=2; BB=nil;x=aaa*BB", "global 'BB'")
 checkmessage("aaa={}; x=-aaa", "global 'aaa'")
 
 -- short circuit
@@ -266,7 +266,7 @@ checkmessage("""
   local x = D.upvalueid(fun () { return debug }, 1)
   D.setuservalue(x, {})
 """, "light userdata")
-_G.D = null
+_G.D = nil
 
 do {   -- named objects (field '__name')
   checkmessage("math.sin(io.input())", "(number expected, got FILE*)")
@@ -278,7 +278,7 @@ do {   -- named objects (field '__name')
   checkmessage("return XX < XX", "two My Type values")
   checkmessage("return {} < XX", "table with My Type")
   checkmessage("return XX < io.stdin", "My Type with FILE*")
-  _G.XX = null
+  _G.XX = nil
 
   if ( T ) {   -- extra tests for 'luaL_tolstring'
     -- bug in 5.4.3; 'luaL_tolstring' with negative indices
@@ -323,7 +323,7 @@ for ( i =[ 1, 1000 ]) {
   t[i - 1] = "aaa = x" .. i
 }
 local s = array.concat(t, "; ")
-t = null
+t = nil
 checkmessage(s.."; aaa = bbb + 1", "global 'bbb'")
 checkmessage("local _ENV=_ENV;"..s.."; aaa = bbb + 1", "global 'bbb'")
 checkmessage(s.."; local t = {}; aaa = t.bbb + 1", "field 'bbb'")
@@ -347,11 +347,11 @@ if ( math.sin(1) == 0 ) { return 3 }    -- return
 x.a()""", "field 'a'")
 
 checkmessage("""
-prefix = null
-insert = null
+prefix = nil
+insert = nil
 while ( 1 ) {
   local a
-  if ( null ) { break }
+  if ( nil ) { break }
   insert(prefix, a)
 }""", "global 'insert'")
 
@@ -384,7 +384,7 @@ checkmessage("('a'):sub{}", "#1")
 checkmessage("array.sort([1,2,3], array.sort)", "'array.sort'")
 checkmessage("string.gsub('s', 's', setmetatable)", "'setmetatable'")
 
-_G.aaa = null
+_G.aaa = nil
 
 
 -- tests for errors in coroutines
@@ -473,7 +473,7 @@ XX=3;lineerror((p), 3, "a")
 XX=0;lineerror((p), false, "a")
 XX=1;lineerror((p), 2, "a")
 XX=2;lineerror((p), 1, "a")
-_G.XX, _G.g, _G.f = null
+_G.XX, _G.g, _G.f = nil
 
 
 lineerror("""
@@ -559,7 +559,7 @@ if ( not _soft ) {
   assert(checkstackmessage(doit('YY()')))
   assert(checkstackmessage(doit('YY()')))
 
-  _G.YY = null
+  _G.YY = nil
 
 
   -- error lines in stack overflow
@@ -646,7 +646,7 @@ do {
   local res, msg = pcall(fun () { error(t) })
   assert(not res and msg == t)
 
-  res, msg = pcall(fun () { error(null) })
+  res, msg = pcall(fun () { error(nil) })
   assert(not res and msg == "<no error object>")
 
   local fun f() { error{msg='x'} }
@@ -666,7 +666,7 @@ do {
   res, msg = pcall(assert, false, t)
   assert(not res and msg == t)
 
-  res, msg = pcall(assert, null, null)
+  res, msg = pcall(assert, nil, nil)
   assert(not res and type(msg) == "string")
 
   -- 'assert' without arguments
@@ -678,7 +678,7 @@ do {
 local a, b, c = xpcall(string.find, error, "alo", "al")
 assert(a and b == 0 and c == 1)
 a, b, c = xpcall(string.find, fun (x) { return {} }, true, "al")
-assert(not a and type(b) == "table" and c == null)
+assert(not a and type(b) == "table" and c == nil)
 
 
 print("testing tokens in error messages")
@@ -697,7 +697,7 @@ checksyntax("\255a = 1", "", "<\\255>", 1)
 
 doit('I = load("a=9+"); aaa=3')
 assert(_G.aaa==3 and not _G.I)
-_G.I,_G.aaa = null
+_G.I,_G.aaa = nil
 print('+')
 
 local lim = 1000

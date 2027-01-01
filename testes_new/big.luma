@@ -18,7 +18,7 @@ prog = "local y = [0," .. array.concat(prog, ",") .. "]\n" ..
        "return 0"
 
 local env = {string = string, assert = assert}
-local f = assert(load(prog, null, null, env))
+local f = assert(load(prog, nil, nil, env))
 
 f()
 assert(env.X[lim - 1] == lim - 1 and env.X[lim] == lim)
@@ -30,7 +30,7 @@ setmetatable(env, {
   __newindex = fun (t, n, v) { coroutine.yield('s'); _G[n] = v },
 })
 
-X = null
+X = nil
 local co = coroutine.wrap(f)
 assert(co() == 's')
 assert(co() == 'g')
@@ -50,7 +50,7 @@ getmetatable(env).__newindex = fun () { error("hi") }
 local e, m = xpcall(f, debug.traceback)
 assert(not e and m:find("'newindex'"))
 
-f, X = null
+f, X = nil
 
 coroutine.yield'b'
 

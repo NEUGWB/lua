@@ -129,7 +129,7 @@ do {
   local limit = 5000
 
   for ( i =[ 1, limit ]) {
-    local a = {}; a = null
+    local a = {}; a = nil
   }
 
   local a = "a"
@@ -152,7 +152,7 @@ do {
   }
 
   a:test()
-  _G.temp = null
+  _G.temp = nil
 }
 
 
@@ -180,11 +180,11 @@ do {
     }
   }
 }
-rawset(_G, "a", null)
-_G.x = null
+rawset(_G, "a", nil)
+_G.x = nil
 
 do {
-  foo = null
+  foo = nil
   print('long strings')
   local x = "01234567890123456789012345678901234567890123456789012345678901234567890123456789"
   assert(string.len(x)==80)
@@ -197,7 +197,7 @@ do {
   assert(i==10000 // 4)
 
   assert(_G["while"] == 234)
-  _G["while"] = null
+  _G["while"] = nil
 }
 
 
@@ -227,10 +227,10 @@ for (k, v in a ) { b[k]=v }
 -- remove all indices and collect them
 for (n in b ) {
   table.delete(a, n)
-  assert(type(n) == 'table' and next(n) == null)
+  assert(type(n) == 'table' and next(n) == nil)
   collectgarbage()
 }
-b = null
+b = nil
 collectgarbage()
 for (n in a ) { error'cannot be here' }
 for ( i=[1,lim ]) { a[i] = i }
@@ -275,7 +275,7 @@ for ( i=[4,lim ]) { a[i] = {} }
 for ( i=[1,lim ]) { a[{}] = i }
 for ( i=[1,lim ]) { local t={}; a[t]=t }
 collectgarbage()
-assert(next(a) != null)
+assert(next(a) != nil)
 local i = 0
 for (k, v in a ) {
   assert((k == 1 and v == x) or
@@ -284,7 +284,7 @@ for (k, v in a ) {
   i = i+1
 }
 assert(i == 4)
-x,y,z=null
+x,y,z=nil
 collectgarbage()
 assert(next(a) == string.rep('$', 11))
 
@@ -313,36 +313,36 @@ a.x = t  -- this should not prevent 't' from being removed from
          -- weak table 'C' by the time 'a' is finalized
 
 setmetatable(a, {__gc = fun (u) {
-                          assert(C.key == null)
+                          assert(C.key == nil)
                           assert(type(next(C1)) == 'table')
                           }})
 
-a, t = null
+a, t = nil
 collectgarbage()
 collectgarbage()
-assert(next(C) == null and next(C1) == null)
-C, C1 = null
+assert(next(C) == nil and next(C1) == nil)
+C, C1 = nil
 
 
 -- ephemerons
 local mt = {__mode = 'k'}
 a = {{10},{20},{30},{40}}; setmetatable(a, mt)
-x = null
+x = nil
 for ( i =[ 1, 100 ]) { local n = {}; a[n] = {k = {x}}; x = n }
 GC()
 local n = x
 local i = 0
 while ( n ) { n = a[n].k[1]; i = i + 1 }
 assert(i == 100)
-x = null
+x = nil
 GC()
 for ( i =[ 1, 4 ]) { assert(a[i][1] == i * 10); table.delete(a, i) }
-assert(next(a) == null)
+assert(next(a) == nil)
 
 local K = {}
 a[K] = {}
 for ( i=[1,10 ]) { a[K][i] = {}; a[a[K][i]] = setmetatable({}, mt) }
-x = null
+x = nil
 local k = 1
 for ( j =[ 1,100 ]) {
   local n = {}; local nk = k%10 + 1
@@ -353,7 +353,7 @@ local n = x
 local i = 0
 while ( n ) { local t = a[a[K][k]][n]; n = t[1]; k = t.k; i = i + 1 }
 assert(i == 100)
-K = null
+K = nil
 GC()
 -- assert(next(a) == nil)
 
@@ -389,7 +389,7 @@ if ( T ) {
   collectgarbage()
   for ( i =[ 1, 10 ]) { assert(s[i]) }
 
-  getmetatable(u).__gc = null
+  getmetatable(u).__gc = nil
   warn("@normal")
 
 }
@@ -397,7 +397,7 @@ print '+'
 
 
 -- testing userdata
-if ( T==null ) {
+if ( T==nil ) {
   (Message or print)('\n >>> testC not active: skipping userdata GC tests <<<\n')
 
 } else {
@@ -407,7 +407,7 @@ if ( T==null ) {
   }
 
   collectgarbage("stop")   -- stop collection
-  local u = newproxy(null)
+  local u = newproxy(nil)
   debug.setmetatable(u, {__gc = true})
   local s = 0
   local a = {[u] = 0}; setmetatable(a, {__mode = 'vk'})
@@ -428,12 +428,12 @@ if ( T==null ) {
       s=s+1
     }
   }
-  a1, u = null
-  assert(next(a) != null)
+  a1, u = nil
+  assert(next(a) != nil)
   collectgarbage()
   assert(s==11)
   collectgarbage()
-  assert(next(a) == null)  -- finalized keys are removed in two cycles
+  assert(next(a) == nil)  -- finalized keys are removed in two cycles
 }
 
 
@@ -442,17 +442,17 @@ local u = setmetatable({}, {__gc = true})
 -- __gc metamethod should be collected before running
 setmetatable(getmetatable(u), {__mode = "v"})
 getmetatable(u).__gc = fun (o) { os.exit(1) }  -- cannot happen
-u = null
+u = nil
 collectgarbage()
 
 local u = setmetatable({}, {__gc = true})
 local m = getmetatable(u)
 m.x = {[{0}] = 1; [0] = {1}}; setmetatable(m.x, {__mode = "kv"});
 m.__gc = fun (o) {
-  assert(next(getmetatable(o).x) == null)
+  assert(next(getmetatable(o).x) == nil)
   m = 10
 }
-u, m = null
+u, m = nil
 collectgarbage()
 assert(m==10)
 
@@ -466,12 +466,12 @@ do {   -- tests for string keys in weak tables
   collectgarbage()
   local k, v = next(a)   -- string key with number value preserved
   assert(k == string.rep("a", 2**22) and v == 25)
-  assert(next(a, k) == null)  -- everything else cleared
+  assert(next(a, k) == nil)  -- everything else cleared
   assert(a[string.rep("b", 2**22)] == undef)
   table.delete(a, k)  -- erase this last entry
-  k = null
+  k = nil
   collectgarbage()
-  assert(next(a) == null)
+  assert(next(a) == nil)
   -- make sure will not try to compare with dead key
   assert(a[string.rep("b", 100)] == undef)
   assert(collectgarbage("count") <= m + 1)   -- everything collected
@@ -482,7 +482,7 @@ do {   -- tests for string keys in weak tables
 if ( T ) {
   warn("@store")
   u = setmetatable({}, {__gc = fun () { error "@expected error" }})
-  u = null
+  u = nil
   collectgarbage()
   assert(string.find(_WARN, "@expected error")); _WARN = false
   warn("@normal")
@@ -495,7 +495,7 @@ if ( not _soft ) {
   for ( i =[ 1,200000 ]) {
     a = {next = a}
   }
-  a = null
+  a = nil
   collectgarbage()
 }
 
@@ -555,7 +555,7 @@ do {
     for ( i=[1,1000 ]) { _ENV.a = {} }   -- no collection during the loop
   if ( gcinfo() > 2 * x) { break } }
   collectgarbage"restart"
-  _ENV.a = null
+  _ENV.a = nil
 }
 
 
@@ -580,7 +580,7 @@ if ( T ) {   -- tests for weird cases collecting upvalues
   assert(t.co() == 100)   -- resume coroutine, creating new table for 'a'
   assert(T.gccolor(t.co) == "white")  -- thread was not traversed
   T.gcstate("pause")   -- collect thread, but should mark 'a' before that
-  assert(t.co == null and f() == 30)   -- ensure correct access to 'a'
+  assert(t.co == nil and f() == 30)   -- ensure correct access to 'a'
 
   collectgarbage("restart")
 
@@ -728,7 +728,7 @@ if ( T ) {
   loop(20)   -- ensure stack space
   T.resetCI()   -- remove extra CallInfos
   T.alloccount(0)   -- cannot allocate more CallInfos
-  obj = null
+  obj = nil
   collectgarbage()   -- will not call finalizer
   T.alloccount()
   assert(X == false)
@@ -740,7 +740,7 @@ if ( T ) {
   loop(5)     -- ensure enough CallInfos
   T.reallocstack(0)   -- remove extra stack slots
   T.alloccount(0)   -- cannot reallocate stack
-  obj = null
+  obj = nil
   collectgarbage()   -- will not call finalizer
   T.alloccount()
   assert(X == false)

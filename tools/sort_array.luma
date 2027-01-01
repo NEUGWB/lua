@@ -8,23 +8,23 @@ local fun checkerror (msg, f, ...) {
 print "testing create, resize, and holes"
 local a = array.create(10000)
 assert(type(a) == "array" and #a == 10000)
-assert(a[0] == null and a[9999] == null)
+assert(a[0] == nil and a[9999] == nil)
 a[0] = 12
 a[9999] = 34
 assert(#a == 10000 and a[0] == 12 and a[9999] == 34)
 array.resize(a, 2)
-assert(#a == 2 and a[0] == 12 and a[1] == null)
+assert(#a == 2 and a[0] == 12 and a[1] == nil)
 array.resize(a, 4)
-assert(a[2] == null and a[3] == null)
+assert(a[2] == nil and a[3] == nil)
 checkerror("non-negative", array.create, -1)
 checkerror("non-negative", array.resize, a, -1)
 
 print "testing pack and unpack"
-local packed = array.pack(10, null, 30)
-assert(#packed == 3 and packed[0] == 10 and packed[1] == null and packed[2] == 30)
+local packed = array.pack(10, nil, 30)
+assert(#packed == 3 and packed[0] == 10 and packed[1] == nil and packed[2] == 30)
 assert(select("#", array.unpack(packed)) == 3)
 local x, y, z = array.unpack(packed)
-assert(x == 10 and y == null and z == 30)
+assert(x == 10 and y == nil and z == 30)
 assert(select("#", array.unpack(packed, 1, 0)) == 0)
 assert(select("#", array.unpack(packed, 1, 2)) == 2)
 checkerror("too many results", array.unpack, [], 0, math.maxinteger)
@@ -33,22 +33,22 @@ print "testing insert, remove, and move"
 a = [10, 20, 30]
 array.insert(a, 1, 15)
 assert(#a == 4 and a[0] == 10 and a[1] == 15 and a[2] == 20)
-array.insert(a, null)
-assert(#a == 5 and a[4] == null)
+array.insert(a, nil)
+assert(#a == 5 and a[4] == nil)
 assert(array.remove(a, 1) == 15 and #a == 4)
-assert(array.remove(a) == null and #a == 3)
+assert(array.remove(a) == nil and #a == 3)
 checkerror("position out of bounds", array.insert, a, 5, 1)
 checkerror("position out of bounds", array.remove, a, 3)
 assert(array.move(a, 0, 1, 1) == a)
 assert(a[0] == 10 and a[1] == 10 and a[2] == 20)
 local dest = []
 assert(array.move(a, 0, 2, 2, dest) == dest)
-assert(#dest == 5 and dest[0] == null and dest[2] == 10 and dest[4] == 20)
+assert(#dest == 5 and dest[0] == nil and dest[2] == 10 and dest[4] == 20)
 
 print "testing concat and sort"
 assert(array.concat(["a", "b", "c"], ",") == "a,b,c")
 assert(array.concat(["a", "b", "c"], ",", 1, 2) == "b,c")
-checkerror("invalid value", array.concat, ["a", null])
+checkerror("invalid value", array.concat, ["a", nil])
 checkerror("array expected", array.sort, {})
 
 local fun checksorted (values, comp) {
@@ -92,5 +92,5 @@ checksorted(values, fun (x, y) { return x > y })
 
 checkerror("invalid order function", array.sort, [1, 2, 3, 4],
            fun (x, y) { return true })
-assert(table.sort == null and table.pack == null and table.unpack == null)
+assert(table.sort == nil and table.pack == nil and table.unpack == nil)
 print "OK"

@@ -45,7 +45,7 @@ local fun foo () {
 
 
 foo()
-foo = null
+foo = nil
 
 if ( _soft ) { return 10 }
 
@@ -90,7 +90,7 @@ for (a, b in b ) { s=s+b; n=n+1 }
 -- with 32-bit floats, exact value of 's' depends on summation order
 assert(81800000.0 < s and s < 81860000 and n == 70001)
 
-a = null; b = null
+a = nil; b = nil
 print'+'
 
 local fun f(x) { b=x }
@@ -105,8 +105,8 @@ global *; fun xxxx (x) { return b[x] }
 
 assert(xxxx(2) == "a11")
 
-a = null; b=null
-xxxx = null
+a = nil; b=nil
+xxxx = nil
 
 return 10
 

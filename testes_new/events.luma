@@ -18,9 +18,9 @@ assert(B == false)
 table.delete(_ENV, "B")
 assert(B == 30)
 
-assert(getmetatable{} == null)
-assert(getmetatable(4) == null)
-assert(getmetatable(null) == null)
+assert(getmetatable{} == nil)
+assert(getmetatable(4) == nil)
+assert(getmetatable(nil) == nil)
 a={name = "NAME"}; setmetatable(a, {__metatable = "xuxu",
                     __tostring=fun(x) { return x.name }})
 assert(getmetatable(a) == "xuxu")
@@ -33,8 +33,8 @@ assert(tostring(a) == "gororoba")
 local a, t = {10,20,30; x="10", y="20"}, {}
 assert(setmetatable(a,t) == a)
 assert(getmetatable(a) == t)
-assert(setmetatable(a,null) == a)
-assert(getmetatable(a) == null)
+assert(setmetatable(a,nil) == a)
+assert(getmetatable(a) == nil)
 assert(setmetatable(a,t) == a)
 
 
@@ -75,7 +75,7 @@ a[1] = 10; a[2] = 20; a[3] = 90;
 for ( i =[ 4, 20 ]) { a[i] = i * 10 }
 assert(a[1] == 10 and a[2] == 20 and a[3] == 90)
 for ( i =[ 4, 20 ]) { assert(a[i] == i * 10) }
-assert(next(a) == null)
+assert(next(a) == nil)
 
 
 do {
@@ -101,11 +101,11 @@ do {  -- newindex
   foi = false; a[11]=0; assert(foi)
   foi = false; a[1]=undef; assert(not foi)
   table.delete(a, 1)
-  foi = false; a[1]=null; assert(foi)
+  foi = false; a[1]=nil; assert(foi)
 }
 
 
-setmetatable(t, null)
+setmetatable(t, nil)
 fun f (t, ...) { return t, {...} }
 t.__call = f
 
@@ -203,7 +203,7 @@ assert(rawlen(string.rep('a', 1000)) == 1000)
 t = {}
 t.__cmp = fun (a,b,c) {
   collectgarbage()
-  assert(c == null)
+  assert(c == nil)
   if ( type(a) == 'table' ) { a = a.x }
   if ( type(b) == 'table' ) { b = b.x }
   if ( a < b ) { return -1, "dummy" }
@@ -212,7 +212,7 @@ t.__cmp = fun (a,b,c) {
 }
 
 t.__eq = fun (a,b,c) {
-  assert(c == null)
+  assert(c == nil)
   if ( type(a) == 'table' ) { a = a.x }
   if ( type(b) == 'table' ) { b = b.x }
  return a == b, "dummy"
@@ -244,7 +244,7 @@ test(Op(1), Op(2), Op(3))
 
 do {  -- test nil as false
   local x = setmetatable({12}, {__eq= fun (a,b) {
-    return a[1] == b[1] or null
+    return a[1] == b[1] or nil
   }})
   assert(not (x == {20}))
   assert(x == {12})
@@ -283,7 +283,7 @@ t.__eq = fun (a,b) {
     if ( not b[k] ) { return false }
     table.delete(b, k)
   }
-  return next(b) == null
+  return next(b) == nil
 }
 
 local s = Set{1,3,5}
@@ -304,7 +304,7 @@ do {   -- test invalidating flags
   local mt = {__eq = true}
   local a = setmetatable({10}, mt)
   local b = setmetatable({10}, mt)
-  mt.__eq = null
+  mt.__eq = nil
   assert(a != b)   -- no metamethod
   mt.__eq = fun (x,y) { return x[1] == y[1] }
   assert(a == b)   -- must use metamethod now
@@ -341,7 +341,7 @@ userdata <<<\n')
 
 
 t.__concat = fun (a,b,c) {
-  assert(c == null)
+  assert(c == nil)
   if ( type(a) == 'table' ) { a = a.val }
   if ( type(b) == 'table' ) { b = b.val }
   if ( A ) { return a..b
@@ -436,7 +436,7 @@ assert(i == 3 and x[1] == 3 and x[3] == 5)
 
 assert(_G.X == 20)
 
-_G.X, _G.B = null
+_G.X, _G.B = nil
 
 
 print'+'
@@ -459,27 +459,27 @@ assert(getmetatable(-2) == mt)
 assert((10)[3] == 13)
 assert((10)["3"] == 13)
 assert(#3.45 == 3)
-debug.setmetatable(23, null)
-assert(getmetatable(-2) == null)
+debug.setmetatable(23, nil)
+assert(getmetatable(-2) == nil)
 
 debug.setmetatable(true, mt)
 assert(getmetatable(false) == mt)
 mt.__index = fun (a,b) { return a or b }
 assert((true)[false] == true)
 assert((false)[false] == false)
-debug.setmetatable(false, null)
-assert(getmetatable(true) == null)
+debug.setmetatable(false, nil)
+assert(getmetatable(true) == nil)
 
-debug.setmetatable(null, mt)
-assert(getmetatable(null) == mt)
+debug.setmetatable(nil, mt)
+assert(getmetatable(nil) == mt)
 mt.__add = fun (a,b) { return (a or 1) + (b or 2) }
-assert(10 + null == 12)
-assert(null + 23 == 24)
-assert(null + null == 3)
-debug.setmetatable(null, null)
-assert(getmetatable(null) == null)
+assert(10 + nil == 12)
+assert(nil + 23 == 24)
+assert(nil + nil == 3)
+debug.setmetatable(nil, nil)
+assert(getmetatable(nil) == nil)
 
-debug.setmetatable(null, {})
+debug.setmetatable(nil, {})
 
 
 -- loops in delegation
@@ -488,7 +488,7 @@ assert(not pcall(fun (a,b) { return a[b] }, a, 10))
 assert(not pcall(fun (a,b,c) { a[b] = c }, a, 10, true))
 
 -- bug in 5.1
-local T, K, V = null
+local T, K, V = nil
 grandparent = {}
 grandparent.__newindex = fun(t,k,v) { T=t; K=k; V=v }
 

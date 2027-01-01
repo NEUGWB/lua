@@ -27,7 +27,7 @@ local fun checkhash (t, minimum) {
   assert(na == 0)
   assert(nh == 0 or nh & (nh - 1) == 0)
   assert(nh >= countentries(t))
-  if (minimum != null) { assert(nh >= minimum) }
+  if (minimum != nil) { assert(nh >= minimum) }
 }
 
 local a = {}
@@ -115,13 +115,13 @@ if (T) {
 }
 
 
--- Stored null values are present for table length.
+-- Stored nil values are present for table length.
 assert(#{} == 0)
-assert(#{null} == 1)
-assert(#{null, null} == 2)
-assert(#{null, null, null} == 3)
-assert(#{null, null, null, null} == 4)
-assert(#{1, 2, 3, null, null} == 5)
+assert(#{nil} == 1)
+assert(#{nil, nil} == 2)
+assert(#{nil, nil, nil} == 3)
+assert(#{nil, nil, nil, nil} == 4)
+assert(#{1, 2, 3, nil, nil} == 5)
 print'+'
 
 
@@ -171,7 +171,7 @@ local fun find1 (name) {
   for (n, v in _G ) {
     if ( n==name ) { return v }
   }
-  return null  -- not found
+  return nil  -- not found
 }
 
 
@@ -188,7 +188,7 @@ assert(xxx==find("xxx"))
 -- invalid key to 'next'
 checkerror("invalid key", next, {10,20}, 3)
 
-assert(pairs == null and ipairs == null)
+assert(pairs == nil and ipairs == nil)
 
 print('+')
 
@@ -205,7 +205,7 @@ for (i, v in a ) {
   assert(i and v and a[i] == v)
 }
 assert(n.n == 9000)
-a = null
+a = nil
 
 do {   -- clear global table
   local a = {}
@@ -285,7 +285,7 @@ do {    -- testing 'next' with all kinds of keys
   for (k, v in a ) {
     assert(b[v]); table.delete(b, v)
   }
-  assert(next(b) == null)        -- 'b' now is empty
+  assert(next(b) == nil)        -- 'b' now is empty
 }
 
 
@@ -332,7 +332,7 @@ do {
     collectgarbage("collect")   -- collect dead keys
     count = count - 1
   }
-  assert(count == 0 and next(t) == null)    -- traversed the whole table
+  assert(count == 0 and next(t) == nil)    -- traversed the whole table
 }
 
 
@@ -342,7 +342,7 @@ local fun test (a) {
   array.insert(a, 0, -1); array.push(a, 40)
   array.insert(a, #a, 50)
   array.insert(a, 1, -2)
-  assert(a[1] == -2 and a["1"] == null)
+  assert(a[1] == -2 and a["1"] == nil)
   assert(not pcall(array.insert, a, -1, 20))
   assert(not pcall(array.insert, a, #a + 1, 20))
   assert(array.remove(a, 0) == -1)
@@ -394,16 +394,16 @@ a = {}
 for ( i=[1,1000 ]) {
   a[i] = i; table.delete(a, i - 1)
 }
-assert(next(a,null) == 1000 and next(a,1000) == null)
+assert(next(a,nil) == 1000 and next(a,1000) == nil)
 
-assert(next({}) == null)
-assert(next({}, null) == null)
+assert(next({}) == nil)
+assert(next({}, nil) == nil)
 
 for (a, b in {} ) { error"not here" }
 for ( i=[1,0 ]) { error'not here' }
 for ( i=[0,1,-1 ]) { error'not here' }
-a = null; for ( i=[1,1 ]) { assert(not a); a=1 }; assert(a)
-a = null; for ( i=[1,1,-1 ]) { assert(not a); a=1 }; assert(a)
+a = nil; for ( i=[1,1 ]) { assert(not a); a=1 }; assert(a)
+a = nil; for ( i=[1,1,-1 ]) { assert(not a); a=1 }; assert(a)
 
 do {
   print("testing floats in numeric for")
@@ -582,13 +582,13 @@ local fun f (n, p) {
              n = n-1
              return n, array.unpack(t)
            }
-         }, null, n
+         }, nil, n
 }
 
 local x = 0
 for ( n,a,b,c,d in f(5,3) ) {
   x = x+1
-  assert(a == 10 and b == 20 and c == 30 and d == null)
+  assert(a == 10 and b == 20 and c == 30 and d == nil)
 }
 assert(x == 5)
 
@@ -596,7 +596,7 @@ assert(x == 5)
 
 -- testing __iter metamethod
 a = {}
-assert(next(a) == null)
+assert(next(a) == nil)
 
 local fun foo (e,i) {
   assert(e == a)

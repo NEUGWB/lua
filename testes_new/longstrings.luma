@@ -25,10 +25,10 @@ This is not Lua code either.
 --[=[ Their equals-delimited form remains valid.
 Neither is this. ]=]
 assert(type([[1]]) == "array")
-assert(load("--[[ old syntax is still a long comment\nreturn 7") == null)
+assert(load("--[[ old syntax is still a long comment\nreturn 7") == nil)
 assert(load("--[[ comment\n]] return 7")() == 7)
-assert(load("return '''unfinished") == null)
-assert(load('return """unfinished') == null)
-assert(load('--"""unfinished') == null)
-assert(load("--'''unfinished") == null)
+assert(load("return '''unfinished") == nil)
+assert(load('return """unfinished') == nil)
+assert(load('--"""unfinished') == nil)
+assert(load("--'''unfinished") == nil)
 print("long string tests OK")

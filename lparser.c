@@ -1365,7 +1365,7 @@ static void simpleexp (LexState *ls, expdesc *v) {
       codestring(v, ls->t.seminfo.ts);
       break;
     }
-    case TK_NULL: {
+    case TK_NIL: {
       init_exp(v, VNIL, 0);
       break;
     }

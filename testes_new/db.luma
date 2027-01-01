@@ -37,9 +37,9 @@ do {
   local a = debug.getinfo(print)
   assert(a.what == "C" and a.short_src == "[C]")
   a = debug.getinfo(print, "L")
-  assert(a.activelines == null)
+  assert(a.activelines == nil)
   local b = debug.getinfo(test, "SfL")
-  assert(b.name == null and b.what == "Lua" and b.linedefined == testline and
+  assert(b.name == nil and b.what == "Lua" and b.linedefined == testline and
          b.lastlinedefined == b.linedefined + 10 and
          b.func == test and not string.find(b.short_src, "%["))
   assert(b.activelines[b.linedefined + 1] and
@@ -81,8 +81,8 @@ dostring(a, string.format("=%s", string.rep('x', 500)))
 assert(string.find(debug.getinfo(f).short_src, "^x*$"))
 dostring(a, "=")
 assert(debug.getinfo(f).short_src == "")
-_G.a = null; _G.f = null;
-_G[string.rep("p", 400)] = null
+_G.a = nil; _G.f = nil;
+_G[string.rep("p", 400)] = nil
 
 
 do {  -- testing debug library when the collector is already stopped
@@ -91,8 +91,8 @@ do {  -- testing debug library when the collector is already stopped
   assert(collectgarbage("isrunning"))
   collectgarbage("stop")
   debug.sethook(co, print, "l")
-  assert(debug.gethook(co) == print and debug.gethook() == null
-         and debug.gethook(coroutine.running()) == null)
+  assert(debug.gethook(co) == print and debug.gethook() == nil
+         and debug.gethook(coroutine.running()) == nil)
   assert(not collectgarbage("isrunning"))
   collectgarbage("restart")
 }
@@ -152,11 +152,11 @@ A = 1
 A = 2
 A = 3
 """, [2, 3, 2, 4, 5, 6])
-_G.A = null
+_G.A = nil
 
 
 test("""--
-if ( null ) {
+if ( nil ) {
   a=1
 } else {
   a=2
@@ -200,7 +200,7 @@ test("""for ( i,v in {[0] = 'a', [1] = 'b'} ) {
 
 test("""for ( i=[1,4 ]) { a=1 }""", [1,1,1,1])
 
-_G.a = null
+_G.a = nil
 
 
 do {   -- testing line info/trace with large gaps in source
@@ -221,7 +221,7 @@ do {   -- testing line info/trace with large gaps in source
     }
   }
 }
-_G.a = null
+_G.a = nil
 
 
 do {   -- testing active lines
@@ -232,7 +232,7 @@ do {   -- testing active lines
       assert(t.activelines[active])
       table.delete(t.activelines, active)
     }
-    assert(next(t.activelines) == null)   -- no extra lines
+    assert(next(t.activelines) == nil)   -- no extra lines
   }
 
   checkactivelines(fun (...) {   -- vararg function
@@ -335,14 +335,14 @@ do {   -- test hook presence in debug info
   debug.sethook()
   assert(count == 4)
 }
-_ENV.a = null
+_ENV.a = nil
 
 
 -- hook table has weak keys
 assert(getmetatable(debug.getregistry()._HOOKKEY).__mode == 'k')
 
 
-a = {}; local L = null
+a = {}; local L = nil
 local glob = 1
 local oldglob = glob
 debug.sethook(fun (e,l) {
@@ -437,9 +437,9 @@ fun g(a,b) { return (a+1) + f() }
 
 assert(g(0,0) == 30)
  
-_G.f, _G.g = null
+_G.f, _G.g = nil
 
-debug.sethook(null);
+debug.sethook(nil);
 assert(not debug.gethook())
 
 
@@ -447,7 +447,7 @@ assert(not debug.gethook())
 do {
   assert(not debug.setuservalue(io.stdin, 10))
   local a, b = debug.getuservalue(io.stdin, 10)
-  assert(a == null and not b)
+  assert(a == nil and not b)
 }
 
 -- testing interaction between multiple values x hooks
@@ -482,7 +482,7 @@ local fun collectlocals (level) {
 }
 
 
-local X = null
+local X = nil
 a = {}
 fun a:f (a, b, ...) { local arg = {...}; local c = 13 }
 debug.sethook(fun (e) {
@@ -495,17 +495,17 @@ debug.sethook(fun (e) {
     local f,m,c = debug.gethook()
     assert(e == "line")
     assert(m == 'l' and c == 0)
-    debug.sethook(null)  -- hook is called only once
+    debug.sethook(nil)  -- hook is called only once
     assert(not X)       -- check that
     X = collectlocals(2)
   }, "l")
 }, "c")
 
 a:f(1,2,3,4,5)
-assert(X.self == a and X.a == 1   and X.b == 2 and X.c == null)
+assert(X.self == a and X.a == 1   and X.b == 2 and X.c == nil)
 assert(XX == 12)
 assert(not debug.gethook())
-_G.XX = null
+_G.XX = nil
 
 
 -- testing access to local variables in return hook (bug in 5.2)
@@ -526,7 +526,7 @@ do {
         assert(tab[n] == v)
         table.delete(tab, n)
       }
-      assert(next(tab) == null)    -- 'tab' must be empty
+      assert(next(tab) == nil)    -- 'tab' must be empty
     }
   }
 
@@ -602,7 +602,7 @@ assert(not debug.getupvalue(foo1, 3))
 assert(not debug.getupvalue(foo1, 0))
 assert(not debug.setupvalue(foo1, 3, "xuxu"))
 local t = getupvalues(foo1)
-assert(t.a == null and t.b == 2 and t.c == 3)
+assert(t.a == nil and t.b == 2 and t.c == 3)
 t = getupvalues(foo2)
 assert(t.a == 1 and t.b == 2 and t.c == 3)
 assert(debug.setupvalue(foo1, 1, "xuxu") == "b")
@@ -764,7 +764,7 @@ do {  -- operations on main coroutine
 }
 
 local fun checktraceback (co, p, level) {
-  local tb = debug.traceback(co, null, level)
+  local tb = debug.traceback(co, nil, level)
   local i = 0
   for ( l in string.gmatch(tb, "[^\n]+\n?") ) {
     assert(i == 0 or string.find(l, p[i]))
@@ -807,7 +807,7 @@ for ( i=[x.linedefined + 1, x.lastlinedefined ]) {
   assert(x.activelines[i])
   table.delete(x.activelines, i)
 }
-assert(next(x.activelines) == null)   -- no 'extra' elements
+assert(next(x.activelines) == nil)   -- no 'extra' elements
 assert(not debug.getinfo(co, 2))
 local a,b = debug.getlocal(co, 1, 1)
 assert(a == "x" and b == 10)
@@ -833,7 +833,7 @@ checktraceback(co, {})
 -- check get/setlocal in coroutines
 co = coroutine.create(fun (x) {
   local a, b = coroutine.yield(x)
-  assert(a == 100 and b == null)
+  assert(a == 100 and b == nil)
   return x
 })
 a, b = coroutine.resume(co, 10)
@@ -939,7 +939,7 @@ do {   -- testing for-iterator name
 
 
 do {   -- testing debug info for finalizers
-  local name = null
+  local name = nil
 
   -- create a piece of garbage with a finalizer
   setmetatable({}, {__gc = fun () {
@@ -1013,19 +1013,19 @@ assert(debug.setupvalue(f, 1, 13) == "(no name)")
 assert(a == 13)
 
 local t = debug.getinfo(f)
-assert(t.name == null and t.linedefined > 0 and
+assert(t.name == nil and t.linedefined > 0 and
        t.lastlinedefined == t.linedefined and
        t.short_src == "?")
 assert(debug.getinfo(1).currentline == -1)
 
 t = debug.getinfo(f, "L").activelines
-assert(next(t) == null)    -- active lines are empty
+assert(next(t) == nil)    -- active lines are empty
 
 -- dump/load a function without debug info
 f = load(string.dump(f))
 
 t = debug.getinfo(f)
-assert(t.name == null and t.linedefined > 0 and
+assert(t.name == nil and t.linedefined > 0 and
        t.lastlinedefined == t.linedefined and
        t.short_src == "?")
 assert(debug.getinfo(1).currentline == -1)
@@ -1052,8 +1052,8 @@ do {   -- bug in 5.4.0: line hooks in stripped code
     assert(e == "line")
     line = l
   }, "l")
-  assert(s() == 2); debug.sethook(null)
-  assert(line == null)  -- hook called without debug info for 1st instruction
+  assert(s() == 2); debug.sethook(nil)
+  assert(line == nil)  -- hook called without debug info for 1st instruction
 }
 
 do {   -- tests for 'source' in binary dumps

@@ -45,7 +45,7 @@
 static const char *const luaX_tokens [] = {
     "and", "break", "continue", "do", "else", "elseif",
     "false", "for", "fun", "global", "goto", "if",
-    "in", "local", "null", "not", "or", "repeat",
+    "in", "local", "nil", "not", "or", "repeat",
     "return", "true", "while",
     "//", "..", "...", "==", ">=", "<=", "!=", "**",
     "<<", ">>",

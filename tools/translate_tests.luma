@@ -19,7 +19,7 @@ local fun tokenize(src) {
     elseif (c == "-" and char(src, i + 1) == "-") {
       i += 2
       local equals = string.match(slice(src, i, #src), "^%[(=*)%[")
-      if (equals != null) {
+      if (equals != nil) {
         local open = "[" .. equals .. "["
         local close = "]" .. equals .. "]"
         i += #open
@@ -129,10 +129,9 @@ local fun translate(src) {
       replace(t, quote .. body .. quote)
       continue
     }
-    if (s == "nil") { replace(t, "null") }
     if (s == "~=") { replace(t, "!=") }
     if (s == "^") { replace(t, "**") }
-    if (s == "~" and prev != null) {
+    if (s == "~" and prev != nil) {
       local binary = ((prev.kind == "name" or prev.kind == "number" or prev.kind == "string" or prev.kind == "long") and
                       prev.text != "return" and prev.text != "then" and prev.text != "do" and
                       prev.text != "and" and prev.text != "or" and prev.text != "not") or
@@ -240,7 +239,7 @@ local fun readFile(path) {
 -- The old JavaScript reader decoded malformed UTF-8 as U+FFFD. One upstream
 -- fixture contains such bytes; keep the generated files byte-for-byte equal.
 local fun decodedSource(src) {
-  if (utf8.len(src) != null) { return src }
+  if (utf8.len(src) != nil) { return src }
   local parts, i = [], 0
   while (i < #src) {
     local b = string.byte(src, i)
@@ -282,10 +281,10 @@ local fun writeFile(path, contents) {
 
 local fun replaceLiteral(src, oldText, newText, all) {
   local pos = string.find(src, oldText, 0, true)
-  assert(pos != null, "migration text not found: " .. oldText)
+  assert(pos != nil, "migration text not found: " .. oldText)
   if (not all) { return slice(src, 0, pos) .. newText .. slice(src, pos + #oldText, #src) }
   local parts, start = [], 0
-  while (pos != null) {
+  while (pos != nil) {
     parts[#parts] = slice(src, start, pos)
     parts[#parts] = newText
     start = pos + #oldText
@@ -296,7 +295,7 @@ local fun replaceLiteral(src, oldText, newText, all) {
 }
 
 local fun applyFixes(src, fixes, file) {
-  if (fixes == null) { return src }
+  if (fixes == nil) { return src }
   for (i = 0, #fixes - 1) {
     local fix = fixes[i]
     if (fix[0] == "l" or fix[0] == "a") {
@@ -348,7 +347,7 @@ local writableGlobals = { ["api.lua"] = true, ["attrib.lua"] = true,
 local pipe = assert(io.popen(command, "r"))
 while (true) {
   local name = pipe:read("*l")
-  if (name == null) { break }
+  if (name == nil) { break }
   if (sep != "\\") { name = string.match(name, "([^/]+)$") }
   local src = decodedSource(readFile(sourceDir .. name))
   if (name == "api.lua" or name == "strings.lua") { src = renameName(src, "null", "null_ptr") }

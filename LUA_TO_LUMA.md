@@ -26,7 +26,6 @@ Windows 下可运行 `luma.exe example.luma`。若只想用单文件、ANSI C89
 
 | Lua | Luma | 注意 |
 | --- | --- | --- |
-| `nil` | `null` | `nil` 不再是关键字；`type(null)` 仍返回 `"nil"`，C API 也仍称 `nil`。 |
 | `a ~= b` | `a != b` | 旧写法不接受。 |
 | `a ^ b`（乘方） | `a ** b` | `^` 现在是按位异或。 |
 | `a ~ b`（按位异或） | `a ^ b` | 一元 `~` 仍是按位取反。 |
@@ -42,6 +41,8 @@ Windows 下可运行 `luma.exe example.luma`。若只想用单文件、ANSI C89
 | 无 `continue` | `continue` | 支持 `for`、`while`、`repeat`。 |
 | 无箭头函数 | `x => x * 2`、`(x, y) => x + y` | 单表达式函数，隐式返回。 |
 | 无复合赋值 | `x += 1`、`t.x **= 2` | 算术和位运算均支持；比较运算不支持。 |
+
+空值关键字仍是 Lua 的 `nil`；`null` 现在只是普通名字。
 
 普通数字 `for` 是左闭右开区间：`for (i = 0, #a) { ... }` 遍历 array `a`
 的每个下标。方括号形式包含终点，`for (i = [0, #a - 1]) { ... }` 得到
@@ -77,36 +78,36 @@ Lua 常用 table 同时充当映射和序列；Luma 将两者分开：
 长度为 `n` 的序列；`table` 库不再提供 `insert`、`sort` 等序列函数。
 `table.pack` 也已移除。
 
-table 允许保存 `null`：`t[k] = null` 不再删除键，`table.has(t, k)` 可区分
-“键存在且值为 null”和“键不存在”。删除键请用 `table.delete(t, k)`；两个函数
+table 允许保存 `nil`：`t[k] = nil` 不再删除键，`table.has(t, k)` 可区分
+“键存在且值为 nil”和“键不存在”。删除键请用 `table.delete(t, k)`；两个函数
 都直接操作 table，不触发 `__index` 或 `__newindex`，`delete` 返回是否真的删掉了键。
-遍历会返回值为 `null` 的键，整数键的 `null` 值也计入 `#t` 的边界判断。
+遍历会返回值为 `nil` 的键，整数键的 `nil` 值也计入 `#t` 的边界判断。
 例如：
 
 ```luma
-local t = {x = null}
+local t = {x = nil}
 assert(table.has(t, "x") and not table.has(t, "y"))
 assert(table.delete(t, "x") and not table.has(t, "x"))
 ```
 
 C 侧对应的 `lua_rawhas(L, idx)` 和 `lua_rawdelete(L, idx)` 都消耗栈顶的键，
-返回是否存在／是否删除；仅接受 table，不触发元方法。旧代码若用赋 `null`
+返回是否存在／是否删除；仅接受 table，不触发元方法。旧代码若用赋 `nil`
 清理 table（包括 `_G`、`package.loaded`），应迁移为 `table.delete`。
-array 的 `null` 空洞语义不变。
+array 的 `nil` 空洞语义不变。
 
 ```luma
 local a = array.create(3)     -- 长度 3，三个位置都是空洞
 a[0] = "first"
 a[2] = "last"
-assert(#a == 3 and a[1] == null)
+assert(#a == 3 and a[1] == nil)
 a:insert(1, "middle")       -- 等价于 array.insert(a, 1, "middle")
 assert(#a == 4 and a[1] == "middle")
 a:push("end")              -- 末尾追加；array.insert(a, value) 已不支持
 assert(a:last() == "end" and a:pop() == "end")
 
 local fun collect(...) { return [...] }
-local args = collect(1, null) -- 长度 2，末尾空洞仍计入长度
-local packed = array.pack(1, null) -- 迁移 table.pack 时也能保留末尾空洞
+local args = collect(1, nil) -- 长度 2，末尾空洞仍计入长度
+local packed = array.pack(1, nil) -- 迁移 table.pack 时也能保留末尾空洞
 assert(#packed == 2)
 local nested = [[1]]          -- 包含一个 array 的 array
 assert(nested[0][0] == 1)
@@ -114,12 +115,12 @@ assert(nested[0][0] == 1)
 
 array 是动态长度，但普通下标读写必须落在 `[0, #a - 1]` 内；越界会报错，即使底层还有容量。
 需要扩容时使用 `array.resize(a, n)`、`array.push` 或 `array.insert`。写入
-`null` 不缩短长度。`for (index, value in a)` 会遍历每个位置，包括空洞；
+`nil` 不缩短长度。`for (index, value in a)` 会遍历每个位置，包括空洞；
 只接收一个变量时得到下标。table 同样先返回键，再返回值。`pairs` 和 `ipairs`
 已移除；自定义 table 或 userdata 可用 `__iter(self)` 返回迭代函数、状态、
 初始控制值及可选的关闭值。array 方法通过类型的 `__index`
 提供，可写 `a:sort()`；普通代码不能给单个 array 改元表。`tostring(a)`
-会展示类似 `[1, "x", null]` 的内容；循环引用显示为 `<cycle>`。
+会展示类似 `[1, "x", nil]` 的内容；循环引用显示为 `<cycle>`。
 详见 [ARRAY.md](ARRAY.md)。
 
 array 的 `<`、`<=`、`>`、`>=` 按字典序比较：第一个不同元素决定顺序，
@@ -156,7 +157,7 @@ another_name = 1
 
 ## array 的 C API
 
-C 侧继续使用 `lua.h`、`lauxlib.h` 和 `lua_` 命名。源码中的 `null` 在
+C 侧继续使用 `lua.h`、`lauxlib.h` 和 `lua_` 命名。源码中的 `nil` 在
 C API 中仍是 `LUA_TNIL` / `lua_pushnil`；新类型常量是 `LUA_TARRAY`。
 以下示例只用 ANSI C 语法：
 

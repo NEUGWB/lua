@@ -270,7 +270,7 @@ static void array_addrepr (lua_State *L, luaL_Buffer *b, int idx,
     lua_geti(L, idx, i);
     switch (lua_type(L, -1)) {
       case LUA_TNIL:
-        luaL_addstring(b, "null");
+        luaL_addstring(b, "nil");
         break;
       case LUA_TSTRING: {
         size_t len;

@@ -27,7 +27,6 @@ and `LUMA_CPATH_0_1`; startup code uses `LUMA_INIT` and `LUMA_INIT_0_1`.
 
 | Lua | Luma | Note |
 | --- | --- | --- |
-| `nil` | `null` | `nil` is no longer a keyword; `type(null)` still returns `"nil"`, and the C API still uses `nil` names. |
 | `a ~= b` | `a != b` | The old spelling is not accepted. |
 | `a ^ b` (power) | `a ** b` | `^` is now bitwise XOR. |
 | `a ~ b` (bitwise XOR) | `a ^ b` | Unary `~` still means bitwise NOT. |
@@ -43,6 +42,8 @@ and `LUMA_CPATH_0_1`; startup code uses `LUMA_INIT` and `LUMA_INIT_0_1`.
 | No `continue` | `continue` | Works in `for`, `while`, and `repeat`. |
 | No arrow function | `x => x * 2`, `(x, y) => x + y` | One-expression function with an implicit return. |
 | No compound assignment | `x += 1`, `t.x **= 2` | Arithmetic and bitwise operators are supported; comparison operators are not. |
+
+`nil` is again the empty-value keyword, as in Lua. `null` is an ordinary name.
 
 The plain numeric loop is half-open: `for (i = 0, #a) { ... }` visits every
 index of an array `a`. The bracketed form is inclusive, so
@@ -83,15 +84,15 @@ argument and returned position. `table.create(n)` reserves hash capacity; it
 does not create a sequence of length `n`. The `table` library no longer
 provides sequence functions such as `insert` or `sort`, or `table.pack`.
 
-Tables can store `null`: `t[k] = null` no longer deletes a key. Use
-`table.has(t, k)` to distinguish a present `null` from an absent key, and
+Tables can store `nil`: `t[k] = nil` no longer deletes a key. Use
+`table.has(t, k)` to distinguish a present `nil` from an absent key, and
 `table.delete(t, k)` to remove one. Both bypass `__index` and `__newindex`;
-`delete` returns whether it removed a key. Iteration includes null-valued
-entries, and integer keys with null values count when finding the `#t`
+`delete` returns whether it removed a key. Iteration includes nil-valued
+entries, and integer keys with nil values count when finding the `#t`
 boundary.
 
 ```luma
-local t = {x = null}
+local t = {x = nil}
 assert(table.has(t, "x") and not table.has(t, "y"))
 assert(table.delete(t, "x") and not table.has(t, "x"))
 ```
@@ -99,22 +100,22 @@ assert(table.delete(t, "x") and not table.has(t, "x"))
 For C hosts, `lua_rawhas(L, idx)` and `lua_rawdelete(L, idx)` consume a key
 from the stack and return whether it existed or was deleted. They accept
 tables only and do not invoke metamethods. Code that cleared a table (also
-`_G` or `package.loaded`) by assigning `null` should use `table.delete`.
+`_G` or `package.loaded`) by assigning `nil` should use `table.delete`.
 Array holes retain their existing meaning.
 
 ```luma
 local a = array.create(3)     -- length 3; all three slots are holes
 a[0] = "first"
 a[2] = "last"
-assert(#a == 3 and a[1] == null)
+assert(#a == 3 and a[1] == nil)
 a:insert(1, "middle")       -- same as array.insert(a, 1, "middle")
 assert(#a == 4 and a[1] == "middle")
 a:push("end")              -- append; array.insert(a, value) is unsupported
 assert(a:last() == "end" and a:pop() == "end")
 
 local fun collect(...) { return [...] }
-local args = collect(1, null) -- length 2; a trailing hole counts
-local packed = array.pack(1, null) -- retains a trailing hole, unlike a plain table
+local args = collect(1, nil) -- length 2; a trailing hole counts
+local packed = array.pack(1, nil) -- retains a trailing hole
 assert(#packed == 2)
 local nested = [[1]]          -- an array containing an array
 assert(nested[0][0] == 1)
@@ -123,14 +124,14 @@ assert(nested[0][0] == 1)
 Arrays have dynamic lengths, but ordinary indexed reads and writes must stay
 within `[0, #a - 1]`; either raises an error outside that range. Use
 `array.resize(a, n)` or `array.push`/`array.insert` to grow an array.
-Assigning `null` does not shorten it. `for (index, value in a)` visits every
+Assigning `nil` does not shorten it. `for (index, value in a)` visits every
 slot, including holes. A single variable receives the index. Tables also
 yield key then value. `pairs` and `ipairs` have been removed. Custom tables
 or userdata can define `__iter(self)` to return an iterator function, state,
 initial control value, and optional closing value. Array methods are
 provided through the type's `__index`, so `a:sort()` works. Ordinary code
 cannot assign a metatable to an individual array. `tostring(a)` displays
-contents such as `[1, "x", null]`; cycles appear as `<cycle>`. See
+contents such as `[1, "x", nil]`; cycles appear as `<cycle>`. See
 [ARRAY.md](ARRAY.md) for details.
 
 Arrays compare lexicographically with `<`, `<=`, `>`, and `>=`: the first
@@ -171,7 +172,7 @@ another_name = 1
 
 ## Array C API
 
-C code still uses `lua.h`, `lauxlib.h`, and `lua_` names. Source-level `null`
+C code still uses `lua.h`, `lauxlib.h`, and `lua_` names. Source-level `nil`
 is still `LUA_TNIL` / `lua_pushnil` in the C API. The new type constant is
 `LUA_TARRAY`. This example uses only ANSI C syntax:
 

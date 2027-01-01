@@ -125,7 +125,7 @@ local files = {
   ["C.luma"] = "package.loaded[...] = 25; require'C'",
 }
 
-AA = null
+AA = nil
 local extras = """
 NAME = '%s'
 REQUIRED = ...
@@ -146,7 +146,7 @@ local oldpath = package.path
 package.path = string.gsub("D/?.luma;D/?.lc;D/?;D/??x?;D/L", "D/", DIR)
 
 local try = fun (p, n, r, ext) {
-  NAME = null
+  NAME = nil
   local rr, x = require(p)
   assert(NAME == n)
   assert(REQUIRED == p)
@@ -165,16 +165,16 @@ assert(not st and string.find(msg, "error loading module"))
 assert(package.searchpath("C", package.path) == D"C.luma")
 assert(require"C" == 25)
 assert(require"C" == 25)
-AA = null
+AA = nil
 try('B', 'B.luma', true, "libs/B.luma")
 assert(package.loaded.B)
 assert(require"B" == true)
 assert(package.loaded.A)
 assert(require"C" == 25)
-package.loaded.A = null
-try('B', null, true, null)   -- should not reload package
+package.loaded.A = nil
+try('B', nil, true, nil)   -- should not reload package
 try('A', 'A.luma', true, "libs/A.luma")
-package.loaded.A = null
+package.loaded.A = nil
 os.remove(D'A.luma')
 AA = {}
 try('A', 'A.lc', AA, "libs/A.lc")  -- now must find second option
@@ -183,14 +183,14 @@ assert(require("A") == AA)
 AA = false
 try('K', 'L', false, "libs/L")     -- default option
 try('K', 'L', false, "libs/L")     -- default option (should reload it)
-assert(rawget(_G, "_REQUIREDNAME") == null)
+assert(rawget(_G, "_REQUIREDNAME") == nil)
 
 AA = "x"
 try("X", "XXxX", AA, "libs/XXxX")
 
 
 removefiles(files)
-NAME, REQUIRED, AA, B = null
+NAME, REQUIRED, AA, B = nil
 
 
 -- testing require of sub-packages
@@ -223,7 +223,7 @@ assert(require"P1" == m and m.AA == 10)
 
 
 removefiles(files)
-AA = null
+AA = nil
 
 package.path = ""
 assert(not pcall(require, "file_does_not_exist"))
@@ -305,7 +305,7 @@ if ( not st ) {
   assert(_ENV.x == "lib1.sub" and _ENV.y == DC"lib1")
   assert(string.find(ext, "libs/lib1", 1, true))
   assert(fs.id(45) == 45)
-  _ENV.x, _ENV.y = null
+  _ENV.x, _ENV.y = nil
 }
 
 
@@ -344,7 +344,7 @@ do {  print("testing external strings")
     t[str1] = 20; assert(t[str] == 20 and t[str1] == 20)
     t[str] = 10; assert(t[str1] == 10)
     local tt = {[str1] = str1}
-    assert(next(tt) == str1 and next(tt, str1) == null)
+    assert(next(tt) == str1 and next(tt, str1) == nil)
     assert(tt[str] == str)
     local str2 = lib2.newstr(str1)
     assert(str == str2 and t[str2] == 10 and tt[str2] == str)
@@ -379,37 +379,37 @@ do {
   a,b,c = 0,5,f(4)
   assert(a==0 and b==5 and c==1)
   a,b,c = 0,5,f(0)
-  assert(a==0 and b==5 and c==null)
+  assert(a==0 and b==5 and c==nil)
 }
 
-local a, b, c, d = 1 and null, 1 or null, (1 and (null or 1)), 6
+local a, b, c, d = 1 and nil, 1 or nil, (1 and (nil or 1)), 6
 assert(not a and b and c and d==6)
 
 d = 20
 a, b, c, d = f()
-assert(a==10 and b==11 and c==12 and d==null)
+assert(a==10 and b==11 and c==12 and d==nil)
 a,b = f(), 1, 2, 3, f()
 assert(a==10 and b==1)
 
 assert(a<b == false and a>b == true)
 assert((10 and 2) == 2)
 assert((10 or 2) == 10)
-assert((10 or assert(null)) == 10)
-assert(not (null and assert(null)))
-assert((null or "alo") == "alo")
-assert((null and 10) == null)
+assert((10 or assert(nil)) == 10)
+assert(not (nil and assert(nil)))
+assert((nil or "alo") == "alo")
+assert((nil and 10) == nil)
 assert((false and 10) == false)
 assert((true or 10) == true)
 assert((false or 10) == 10)
-assert(false != null)
-assert(null != false)
-assert(not null == true)
-assert(not not null == false)
+assert(false != nil)
+assert(nil != false)
+assert(not nil == true)
+assert(not not nil == false)
 assert(not not 1 == true)
 assert(not not a == true)
-assert(not not (6 or null) == true)
-assert(not not (null and 56) == false)
-assert(not not (null and true) == false)
+assert(not not (6 or nil) == true)
+assert(not not (nil and 56) == false)
+assert(not not (nil and true) == false)
 assert(not 10 == false)
 assert(not {} == false)
 assert(not 0.5 == false)
@@ -435,10 +435,10 @@ a[f] = print
 a[a] = a
 assert(a[a][a][a][a][print] == assert)
 a[print](a[a[f]] == a[print])
-assert(not pcall(fun () { local a = {}; a[null] = 10 }))
-assert(not pcall(fun () { local a = {[null] = 10} }))
-assert(a[null] == undef)
-a = null
+assert(not pcall(fun () { local a = {}; a[nil] = 10 }))
+assert(not pcall(fun () { local a = {[nil] = 10} }))
+assert(a[nil] == undef)
+a = nil
 
 local a, b, c
 a = {10,9,8,7,6,5,4,3,2; [-3]='a', [f]=print, a='a', b='ab'}
@@ -495,7 +495,7 @@ a[-maxint] = 22
 assert(a[maxintF] == 20 and a[maxintF - 1.0] == 11 and
        a[-maxintF] == 22 and a[-maxintF + 1.0] == 13)
 
-a = null
+a = nil
 
 
 -- test conflicts in multiple assignment

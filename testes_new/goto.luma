@@ -125,9 +125,9 @@ do {   -- bug in 5.2 -> 5.3.2
   local x
   ::L1::
   local y             -- cannot join this SETNIL with previous one
-  assert(y == null)
+  assert(y == nil)
   y = true
-  if ( x == null ) {
+  if ( x == nil ) {
     x = 1
     goto L1
   } else {
@@ -268,7 +268,7 @@ do {   -- test goto's around to-be-closed variable
   local fun newobj (var) {
     _ENV[var] = true
     return setmetatable({}, {__close = fun () {
-      _ENV[var] = null
+      _ENV[var] = nil
     }})
   }
 
@@ -382,7 +382,7 @@ do {
   global *
   Y = x + Y
   assert(_ENV.Y == 20)
-  Y = null
+  Y = nil
 }
 
 
@@ -396,7 +396,7 @@ do {   -- Ok to declare hundreds of globals
   code = array.concat(code)
   _ENV.x990 = 11
   assert(load(code)() == 11)
-  _ENV.x990 = null
+  _ENV.x990 = nil
 }
 
 do {   -- mixing lots of global/local declarations
@@ -410,32 +410,32 @@ do {   -- mixing lots of global/local declarations
   code = array.concat(code)
   _ENV.x200 = 11
   assert(assert(load(code))() == 2*200 + 11)
-  _ENV.x200 = null
+  _ENV.x200 = nil
 }
 
 do {  print "testing initialization in global declarations"
   global<const> a, b, c = 10, 20, 30
   assert(_ENV.a == 10 and b == 20 and c == 30)
-  _ENV.a = null; _ENV.b = null; _ENV.c = null;
+  _ENV.a = nil; _ENV.b = nil; _ENV.c = nil;
 
   global<const> a, b, c = 10
-  assert(_ENV.a == 10 and b == null and c == null)
-  _ENV.a = null; _ENV.b = null; _ENV.c = null;
+  assert(_ENV.a == 10 and b == nil and c == nil)
+  _ENV.a = nil; _ENV.b = nil; _ENV.c = nil;
 
   global array
   global a, b, c, d = array.unpack([1, 2, 3, 6, 5])
   assert(_ENV.a == 1 and b == 2 and c == 3 and d == 6)
-  a = null; b = null; c = null; d = null
+  a = nil; b = nil; c = nil; d = nil
 
   local a, b = 100, 200
   do {
     global a, b = a, b
   }
   assert(_ENV.a == 100 and _ENV.b == 200)
-  _ENV.a = null; _ENV.b = null
+  _ENV.a = nil; _ENV.b = nil
 
 
-  assert(_ENV.a == null and _ENV.b == null and _ENV.c == null and _ENV.d == null)
+  assert(_ENV.a == nil and _ENV.b == nil and _ENV.c == nil and _ENV.d == nil)
 }
 
 do {

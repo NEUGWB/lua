@@ -32,8 +32,8 @@ assert(debug.getinfo(nested_lines, "S").lastlinedefined == start + 1)
 assert(debug.getinfo(nested_lines(1), "S").lastlinedefined == start + 1)
 
 local pack = (...) => [...]
-local values = pack(10, null, 30)
-assert(#values == 3 and values[0] == 10 and values[1] == null)
+local values = pack(10, nil, 30)
+assert(#values == 3 and values[0] == 10 and values[1] == nil)
 
 local fun pair(x, y) { return x, y }
 local fun identity(x) { return x }
@@ -56,4 +56,4 @@ assert(called == 12)
 
 assert(load("local function = 3; return function")() == 3)
 assert(load("fun f(x) { return x + 1 }; return f(4)")() == 5)
-assert(load("function f() {}") == null)
+assert(load("function f() {}") == nil)

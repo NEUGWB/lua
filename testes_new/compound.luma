@@ -52,7 +52,7 @@ assert(original.value == 8 and selected.value == 100)
 
 local name = "value"
 original[name] += (fun () { name = "other"; return 2 })()
-assert(original.value == 10 and original.other == null)
+assert(original.value == 10 and original.other == nil)
 
 local proxy = setmetatable({}, {
   __index = fun (_, k) { assert(k == "value"); return 10 },
@@ -93,7 +93,7 @@ global compound_global = 4
 compound_global |= 2
 assert(compound_global == 6)
 
-assert(load("local y = 1; y += 2, 3") == null)
-assert(load("local y = 1; y != 2") == null)
-assert(load("1 += 2") == null)
+assert(load("local y = 1; y += 2, 3") == nil)
+assert(load("local y = 1; y != 2") == nil)
+assert(load("1 += 2") == nil)
 print("compound assignment tests OK")

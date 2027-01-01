@@ -12,14 +12,14 @@ local tracegc = require"tracegc"
 
 -- bug in 5.1:
 
-local fun f(x) { x = null; return x }
-assert(f(10) == null)
+local fun f(x) { x = nil; return x }
+assert(f(10) == nil)
 
 local fun f() { local x; return x }
-assert(f(10) == null)
+assert(f(10) == nil)
 
-local fun f(x) { x = null; local y; return x, y }
-assert(f(10) == null and select(2, f(20)) == null)
+local fun f(x) { x = nil; local y; return x, y }
+assert(f(10) == nil and select(2, f(20)) == nil)
 
 do {
   local i = 10
@@ -36,15 +36,15 @@ do {
 
 
 
-f = null
+f = nil
 
 local f
 local x = 1
 
 do {
-  global a; a = null
+  global a; a = nil
   load('local a = {}')()
-  assert(a == null)
+  assert(a == nil)
 }
 
 fun f (a) {
@@ -58,7 +58,7 @@ fun f (a) {
     x = b
     assert(x == 2)
   } else {
-    assert(null)
+    assert(nil)
   }
   assert(x == 3)
   local f = 10
@@ -82,9 +82,9 @@ local fun getenv (f) {
 
 -- test for global table of loaded chunks
 assert(getenv(load"global a; a=3") == _G)
-local c = {}; local f = load("global a; a = 3", null, null, c)
+local c = {}; local f = load("global a; a = 3", nil, nil, c)
 assert(getenv(f) == c)
-assert(c.a == null)
+assert(c.a == nil)
 f()
 assert(c.a == 3)
 
@@ -123,7 +123,7 @@ if ( rawget(_G, "T") ) {
   collectgarbage()   -- restore GC and collect dead fields in 'a'
   for ( i=[0,t-1 ]) {
     local k = querytab(a, i)
-    assert(k == null or type(k) == 'number' or k == 'alo')
+    assert(k == nil or type(k) == 'number' or k == 'alo')
   }
 
   -- testing allocation errors during table insertions
@@ -178,7 +178,7 @@ do { local _ENV = {assert=assert, A=10};
 }
 assert(x==20)
 
-A = null
+A = nil
 
 
 do {   print("testing local constants")
@@ -251,9 +251,9 @@ do {
     local x <close> = setmetatable({"x"}, {__close = fun (self) {
                                                    a[#a + 1] = self[1] }})
     local w, y <close>, z = func2close(fun (self, err) {
-                                assert(err == null); a[#a + 1] = "y"
+                                assert(err == nil); a[#a + 1] = "y"
                               }, 10, 20)
-    local c <close> = null  -- not to be closed
+    local c <close> = nil  -- not to be closed
     a[#a + 1] = "in"
     assert(w == 10 and z == 20)
   }
@@ -266,7 +266,7 @@ do {
 
   local x, closescope = func2close(fun (_, msg) {
     stack(10);
-    assert(msg == null)
+    assert(msg == nil)
     X = true
   }, 100)
   assert(x == 100);  x = 101;   -- 'x' is not read-only
@@ -286,7 +286,7 @@ do {
       -- without errors, enclosing function should be still active when
       -- __close is called
       assert(debug.getinfo(2).name == "foo")
-      assert(msg == null)
+      assert(msg == nil)
     })
     local  _<close> = closescope
     local y = 15
@@ -323,7 +323,7 @@ do {  -- testing presence of second argument
     return ca   -- ca now should be 15
   }
   -- with no errors, closing methods receive no extra argument
-  assert(foo("scope", null, 1) == 15)  -- close by end of scope
+  assert(foo("scope", nil, 1) == 15)  -- close by end of scope
   assert(foo("ret", 32, 1) == 32)     -- close by return
   -- with errors, they do
   local st, msg = pcall(foo, "err", 23, 2)   -- close by error
@@ -338,8 +338,8 @@ do {
   local flag = false
   local x = setmetatable({},
     {__close = fun() { assert(flag == false); flag = true }})
-  local y <const> = null
-  local z <const> = null
+  local y <const> = nil
+  local z <const> = nil
   do {
       local a <close> = x
   }
@@ -353,7 +353,7 @@ do {
     {__close = fun () { assert(flag == false); flag = true }})
   -- return an empty iterator, nil, nil, and 'x' to be closed
   local fun a () {
-    return (fun () { return null }), null, null, x
+    return (fun () { return nil }), nil, nil, x
   }
   local v <const> = 1
   local w <const> = 1
@@ -373,7 +373,7 @@ do {
   local X, Y
   local fun foo () {
     local _ <close> = func2close(fun () { Y = 10 })
-    assert(X == true and Y == null)    -- 'X' not closed yet
+    assert(X == true and Y == nil)    -- 'X' not closed yet
     return 1,2,3
   }
 
@@ -386,7 +386,7 @@ do {
   }
 
   local a, b, c, d = bar()
-  assert(a == 1 and b == 2 and c == 3 and X == false and Y == 10 and d == null)
+  assert(a == 1 and b == 2 and c == 3 and X == false and Y == 10 and d == nil)
 }
 
 
@@ -422,7 +422,7 @@ do {
   local o1 = setmetatable({}, {__close=fun() { closed = true }})
 
   local fun test() {
-    for ( k, v in next, {}, null, o1 ) {
+    for ( k, v in next, {}, nil, o1 ) {
       local fun f() { return k }   -- create an upvalue
       break
     }
@@ -459,7 +459,7 @@ do { print("testing errors in __close")
 
     local z <close> =
       func2close(fun (self, msg) {
-        assert(msg == null)
+        assert(msg == nil)
         error("@z")
       })
 
@@ -524,7 +524,7 @@ do { print("testing errors in __close")
 
       local x123 <close> =
         func2close(fun (_, msg) {
-          assert(msg == null)
+          assert(msg == nil)
           error("@X")
         })
     }
@@ -556,7 +556,7 @@ do {   -- errors due to non-closable values
 
   local fun foo () {
     local xyz <close> = setmetatable({}, {__close = print})
-    getmetatable(xyz).__close = null   -- remove metamethod
+    getmetatable(xyz).__close = nil   -- remove metamethod
   }
   local stat, msg = pcall(foo)
   assert(not stat and string.find(msg, "metamethod 'close'"))
@@ -568,7 +568,7 @@ do {   -- errors due to non-closable values
     })
     local a2 <close> = setmetatable({}, {__close = print})
     local a3 <close> = func2close(fun (_, msg) {
-      assert(msg == null)
+      assert(msg == nil)
       error(123)
     })
     getmetatable(a2).__close = 4   -- invalidate metamethod
@@ -595,7 +595,7 @@ do {   -- tbc inside close methods
   local fun foo () {
     local x <close> = func2close(fun () {
       local xx <close> = func2close(fun (_, msg) {
-        assert(msg == null)
+        assert(msg == nil)
         track[#track + 1] = "xx"
       })
       track[#track + 1] = "x"
@@ -604,7 +604,7 @@ do {   -- tbc inside close methods
     return 20, 30, 40
   }
   local a, b, c, d = foo()
-  assert(a == 20 and b == 30 and c == 40 and d == null)
+  assert(a == 20 and b == 30 and c == 40 and d == nil)
   assert(track[1] == "foo" and track[2] == "x" and track[3] == "xx")
 
   -- again, with errors
@@ -662,7 +662,7 @@ do {    -- test for tbc variable high in the stack
   local co = coroutine.wrap(fun () {
     -- tbc variable down the stack
     local y <close> = func2close(fun (obj, msg) {
-      assert(msg == null)
+      assert(msg == nil)
       obj[1] = 100
       flag = obj
     })
@@ -725,7 +725,7 @@ if ( rawget(_G, "T") ) {
   local fun enter (count) {
     stack(10)   -- reserve some stack space
     T.alloccount(count)
-    closemsg = null
+    closemsg = nil
     return close
   }
 
@@ -882,7 +882,7 @@ do {
 
     -- will be closed after 'y'
     local x <close> = func2close(fun (_, msg) {
-      assert(msg == null)
+      assert(msg == nil)
       trace[trace_next] = "x1"; trace_next += 1
       coroutine.yield("x")
       trace[trace_next] = "x2"; trace_next += 1
@@ -891,7 +891,7 @@ do {
     return pcall(fun () {
       do {   -- 'z' will be closed first
         local z <close> = func2close(fun (_, msg) {
-          assert(msg == null)
+          assert(msg == nil)
           trace[trace_next] = "z1"; trace_next += 1
           coroutine.yield("z")
           trace[trace_next] = "z2"; trace_next += 1
@@ -902,7 +902,7 @@ do {
 
       -- will be closed after 'z'
       local y <close> = func2close(fun(_, msg) {
-        assert(msg == null)
+        assert(msg == nil)
         trace[trace_next] = "y1"; trace_next += 1
         coroutine.yield("y")
         trace[trace_next] = "y2"; trace_next += 1
@@ -990,20 +990,20 @@ do {
     local fun foo (err) {
 
       local z <close> = func2close(fun(_, msg) {
-        assert(msg == null or msg == err + 20)
+        assert(msg == nil or msg == err + 20)
         coroutine.yield("z")
         return 100, 200
       })
 
       local y <close> = func2close(fun(_, msg) {
         -- still gets the original error (if any)
-        assert(msg == err or (msg == null and err == 1))
+        assert(msg == err or (msg == nil and err == 1))
         coroutine.yield("y")
         if ( err ) { error(err + 20) }   -- creates or changes the error
       })
 
       local x <close> = func2close(fun(_, msg) {
-        assert(msg == err or (msg == null and err == 1))
+        assert(msg == err or (msg == nil and err == 1))
         coroutine.yield("x")
         return 100, 200
       })
@@ -1011,35 +1011,35 @@ do {
       if ( err == 10 ) { error(err) } else { return 10, 20 }
     }
 
-    coroutine.yield(pcall(foo, null))  -- no error
+    coroutine.yield(pcall(foo, nil))  -- no error
     coroutine.yield(pcall(foo, 1))    -- error in __close
     return pcall(foo, 10)     -- 'foo' will raise an error
   })
 
   local a, b = co()   -- first foo: no error
-  assert(a == "x" and b == null)    -- yields inside 'x'; Ok
+  assert(a == "x" and b == nil)    -- yields inside 'x'; Ok
   a, b = co()
-  assert(a == "y" and b == null)    -- yields inside 'y'; Ok
+  assert(a == "y" and b == nil)    -- yields inside 'y'; Ok
   a, b = co()
-  assert(a == "z" and b == null)    -- yields inside 'z'; Ok
+  assert(a == "z" and b == nil)    -- yields inside 'z'; Ok
   local a, b, c = co()
   assert(a and b == 10 and c == 20)   -- returns from 'pcall(foo, nil)'
 
   local a, b = co()   -- second foo: error in __close
-  assert(a == "x" and b == null)    -- yields inside 'x'; Ok
+  assert(a == "x" and b == nil)    -- yields inside 'x'; Ok
   a, b = co()
-  assert(a == "y" and b == null)    -- yields inside 'y'; Ok
+  assert(a == "y" and b == nil)    -- yields inside 'y'; Ok
   a, b = co()
-  assert(a == "z" and b == null)    -- yields inside 'z'; Ok
+  assert(a == "z" and b == nil)    -- yields inside 'z'; Ok
   local st, msg = co()             -- reports the error in 'y'
   assert(not st and msg == 21)
 
   local a, b = co()    -- third foo: error in function body
-  assert(a == "x" and b == null)    -- yields inside 'x'; Ok
+  assert(a == "x" and b == nil)    -- yields inside 'x'; Ok
   a, b = co()
-  assert(a == "y" and b == null)    -- yields inside 'y'; Ok
+  assert(a == "y" and b == nil)    -- yields inside 'y'; Ok
   a, b = co()
-  assert(a == "z" and b == null)    -- yields inside 'z'; Ok
+  assert(a == "z" and b == nil)    -- yields inside 'z'; Ok
   local st, msg = co()    -- gets final error
   assert(not st and msg == 10 + 20)
 
@@ -1115,11 +1115,11 @@ local co
 co = coroutine.wrap(fun() {
   -- should not run
   local x <close> = func2close(fun () { os.exit(false) })
-  co = null
+  co = nil
   coroutine.yield()
 })
 co()                 -- start coroutine
-assert(co == null)    -- eventually it will be collected
+assert(co == nil)    -- eventually it will be collected
 collectgarbage()
 
 
@@ -1147,7 +1147,7 @@ if ( rawget(_G, "T") ) {
     ct, res = co(100)
     assert(ct == 2 and res == 100)
     res = {co(200)}      -- run until end
-    assert(res[1] == 10 and res[2] == 20 and res[3] == 30 and res[4] == null)
+    assert(res[1] == 10 and res[2] == 20 and res[3] == 30 and res[4] == nil)
     assert(token == 200)
   }
 
@@ -1173,7 +1173,7 @@ if ( rawget(_G, "T") ) {
     res = co("closing x")
     assert(res == "closing x")
     res = {co()}
-    assert(res[1] == 30 and res[2] == null)
+    assert(res[1] == 30 and res[2] == nil)
   }
 
   do {
@@ -1227,8 +1227,8 @@ do {
         x = x - 1
         if ( x > 0 ) { return x }
       },
-      null,   -- state
-      null,   -- control variable
+      nil,   -- state
+      nil,   -- control variable
       func2close(fun () { numopen = numopen - 1 })   -- closing function
   }
 

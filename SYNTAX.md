@@ -1,10 +1,9 @@
 # Luma source syntax
 
-Among other changes, Luma changes four Lua source spellings:
+Among other changes, Luma changes these Lua source spellings:
 
 | Meaning | Syntax |
 | --- | --- |
-| Empty value | `null` |
 | Bitwise exclusive or | `^` |
 | Exponentiation | `**` |
 | Not equal | `!=` |
@@ -16,8 +15,8 @@ Logical `and`, `or`, and `not` also accept `&&`, `||`, and `!` respectively.
 Both spellings keep Lua's precedence, short-circuiting, and operand-returning
 semantics; `!` always returns a boolean.
 
-These are source-level changes. The C API and runtime type name for the empty
-value remain `LUA_TNIL` and `"nil"`. The word `nil` is now an ordinary name.
+The empty-value keyword remains `nil`. The C API type and runtime type name
+remain `LUA_TNIL` and `"nil"`; `null` is an ordinary name.
 
 Blocks use braces. Condition and `for` headers require parentheses:
 
@@ -33,14 +32,14 @@ Blocks use braces. Condition and `for` headers require parentheses:
 
 Tables and arrays can be used directly after `in`. Both yield index/key then
 value; one variable receives the index/key. Array iteration includes
-`null` holes, which do not stop the loop because the index is never `null`.
+`nil` holes, which do not stop the loop because the index is never `nil`.
 The `pairs` and `ipairs` globals are removed; `next` remains available for
 raw traversal.
 
 For a custom table or userdata, `__iter(self)` can return an iterator function,
 state, initial control value, and optional closing value. The iterator may
 return any number of values; its first result controls when iteration ends
-(`null` stops it). The closing value is closed when the loop exits. Existing
+(`nil` stops it). The closing value is closed when the loop exits. Existing
 iterator functions and iterator tuples still work.
 
 Numeric `for` also starts at `first`. Its plain form excludes `last`, so

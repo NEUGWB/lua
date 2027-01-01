@@ -38,11 +38,11 @@ if ( usertests ) {
 }
 
 -- tests should require debug when needed
-global debug; debug = null
+global debug; debug = nil
 
 
 if ( usertests ) {
-  T = null    -- no "internal" tests for user tests
+  T = nil    -- no "internal" tests for user tests
 } else {
   T = rawget(_G, "T")  -- avoid problems with 'strict' module
 }
@@ -157,7 +157,7 @@ local dofile = fun (n, strip) {
 }
 
 dofile('global_default.luma')
-dofile('table_null.luma')
+dofile('table_nil.luma')
 dofile('main.luma')
 
 -- trace GC cycles
@@ -169,7 +169,7 @@ f()
 
 dofile('db.luma')
 assert(dofile('calls.luma') == deep and deep)
-_G.deep = null
+_G.deep = nil
 olddofile('strings.luma')
 olddofile('literals.luma')
 dofile('tpack.luma')
@@ -220,7 +220,7 @@ warn("@on")
 warn("#This is", " another one")
 
 -- no test module should define 'debug'
-assert(debug == null)
+assert(debug == nil)
 
 local debug = require "debug"
 
@@ -254,7 +254,7 @@ if ( not usertests ) {
     lasttime = assert(tonumber(f:read'a'))
     f:close();
   } else {   -- no such file; assume it is recording time for first time
-    lasttime = null
+    lasttime = nil
   }
 }
 

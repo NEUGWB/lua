@@ -273,7 +273,7 @@ checkout("100\n")
 NoRun("'arg' is not a table", 'echo "" | luma -e "arg = 1" -')
 
 -- test error in 'print'
-RUN('echo 10 | luma -e "print=nil" -i > /dev/null 2> %s', out)
+RUN('echo 10 | luma -e "print=nil" -i > /dev/nil 2> %s', out)
 assert(string.find(getoutput(), "error calling 'print'"))
 
 -- test 'debug.debug'
@@ -380,7 +380,7 @@ checkprogout("b\nc\nd\ne\n\n")
 
 -- input interrupted in continuation line
 prepfile("a.\n")
-RUN("""luma -i < %s > /dev/null 2> %s""", prog, out)
+RUN("""luma -i < %s > /dev/nil 2> %s""", prog, out)
 checkprogout("near <eof>\n")
 
 local prompt = "alo"
@@ -547,7 +547,7 @@ print('testing Ctrl C')
 do {
   -- interrupt a script
   local fun kill (pid) {
-    return os.execute(string.format('kill -INT %s 2> /dev/null', pid))
+    return os.execute(string.format('kill -INT %s 2> /dev/nil', pid))
   }
 
   -- function to run a script in background, returning its output file

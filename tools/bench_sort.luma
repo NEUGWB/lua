@@ -23,7 +23,7 @@ local fun values_for(mode) {
 
 local fun measure(mode) {
   local best = math.huge
-  local comp = mode == "custom" and fun (a, b) { return a < b } or null
+  local comp = mode == "custom" and fun (a, b) { return a < b } or nil
   for (round = 0, rounds) {
     local values = values_for(mode)
     local start = os.clock()

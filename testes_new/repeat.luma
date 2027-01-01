@@ -1,6 +1,6 @@
 local fun invalid (source, message) {
   local f, err = load(source)
-  assert(f == null and string.find(err, message, 1, true), err)
+  assert(f == nil and string.find(err, message, 1, true), err)
 }
 
 invalid("repeat { break until true }", "syntax error")
